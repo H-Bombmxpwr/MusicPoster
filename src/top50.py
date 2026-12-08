@@ -33,7 +33,7 @@ TTL_SECONDS = 24 * 3600  # the chart moves daily, so refresh daily
 MANIFEST_VERSION = 2  # bump to invalidate cached walls built from an older source
 PLAYLIST_ID = os.getenv('TOP50_PLAYLIST_ID', '37i9dQZEVXbLRQDuF5jeBp')
 
-_status = {'running': False, 'done': 0, 'total': 0, 'error': None, 'failed_at': 0}
+_status = {'running': False, 'done': 0, 'total': 0, 'current': None, 'error': None, 'failed_at': 0}
 _lock = threading.Lock()
 
 
@@ -211,6 +211,7 @@ def _generate():
         items = []
 
         for entry in albums:
+            _status['current'] = entry.get('name')
             try:
                 album = Album('', '', album_id=entry['id'])
                 if not album.album_found:
@@ -263,6 +264,7 @@ def _generate():
         print(f"Top50 generation failed: {e}")
     finally:
         _status['running'] = False
+        _status['current'] = None
 
 
 def ensure_top50(force=False):
@@ -283,6 +285,7 @@ def ensure_top50(force=False):
             _status['running'] = True
             _status['done'] = 0
             _status['total'] = 0
+            _status['current'] = None
             _status['error'] = None
             threading.Thread(target=_generate, daemon=True).start()
 

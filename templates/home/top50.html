@@ -71,33 +71,63 @@
 
     {% else %}
     <!-- First generation in progress -->
-    <div class="gen-loading-overlay" id="gen-loading" style="position:relative; min-height:300px;">
-        <div class="gen-spinner"></div>
-        <p class="gen-loading-title">Building today's poster wall...</p>
-        <p class="gen-loading-counter" id="gen-counter">warming up</p>
+    <div class="gen-loading-overlay gen-progress-screen" id="gen-loading">
+        <p class="gen-loading-title">Building today's poster wall</p>
+        <div class="gen-progress indeterminate" id="gen-progress" role="progressbar"
+             aria-valuemin="0" aria-valuemax="100" aria-label="Poster wall progress">
+            <div class="gen-progress-fill" id="gen-progress-fill"></div>
+        </div>
+        <div class="gen-progress-meta">
+            <span id="gen-counter">Getting today's chart…</span>
+            <span id="gen-percent"></span>
+        </div>
+        <p class="gen-progress-current" id="gen-current">&nbsp;</p>
         <p class="top-albums-hint visible">This happens once, then the wall is cached and refreshed daily.</p>
     </div>
 
     <script>
         (function poll() {
+            const bar = document.getElementById('gen-progress');
+            const fill = document.getElementById('gen-progress-fill');
+            const counter = document.getElementById('gen-counter');
+            const percent = document.getElementById('gen-percent');
+            const current = document.getElementById('gen-current');
+
             fetch('/top50-status')
                 .then(res => res.json())
                 .then(st => {
-                    const counter = document.getElementById('gen-counter');
                     if (st.ready) {
-                        window.location.reload();
+                        fill.style.width = '100%';
+                        bar.classList.remove('indeterminate');
+                        counter.textContent = 'Done';
+                        percent.textContent = '100%';
+                        setTimeout(() => window.location.reload(), 400);
                         return;
                     }
                     if (st.error) {
-                        counter.textContent = 'Generation failed — please try again later.';
+                        bar.classList.remove('indeterminate');
+                        bar.classList.add('failed');
+                        counter.textContent = 'Generation failed. Please try again later.';
+                        percent.textContent = '';
+                        current.innerHTML = '&nbsp;';
                         return;
                     }
                     if (st.total > 0) {
-                        counter.textContent = `${st.done} / ${st.total}`;
+                        const pct = Math.round(100 * st.done / st.total);
+                        bar.classList.remove('indeterminate');
+                        bar.setAttribute('aria-valuenow', pct);
+                        fill.style.width = pct + '%';
+                        counter.textContent = `${st.done} of ${st.total} posters`;
+                        percent.textContent = pct + '%';
+                        current.textContent = st.current ? `Making ${st.current}` : '\u00a0';
+                    } else {
+                        bar.classList.add('indeterminate');
+                        counter.textContent = "Getting today's chart…";
+                        percent.textContent = '';
                     }
-                    setTimeout(poll, 2500);
+                    setTimeout(poll, 1500);
                 })
-                .catch(() => setTimeout(poll, 5000));
+                .catch(() => setTimeout(poll, 4000));
         })();
     </script>
     {% endif %}

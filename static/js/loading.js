@@ -212,16 +212,29 @@ function showValidationMessage() {
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', initFormLoading);
 
-// Hide loading overlay when navigating back (fixes back button issue)
-window.addEventListener('pageshow', function(event) {
-    // This fires when page is shown, including from back/forward cache
-    hideLoading();
-});
+/**
+ * Hide the overlay with no fade. Used around Back/Forward: the browser keeps
+ * a snapshot of this page in its back/forward cache, and if the overlay is in
+ * that snapshot, going Back shows "Surprise! Finding a random album..." fading
+ * out, which looks like it's loading again.
+ */
+function hideLoadingInstantly() {
+    const overlay = document.getElementById('loading-overlay');
+    if (overlay) {
+        overlay.style.transition = 'none';
+        hideLoading();
+        void overlay.offsetHeight; // apply the hidden state before restoring the transition
+        overlay.style.transition = '';
+    } else {
+        hideLoading();
+    }
+}
 
-// Also hide on regular page load (belt and suspenders)
-window.addEventListener('load', function() {
-    hideLoading();
-});
+// Leaving the page: drop the overlay so it isn't in the cached snapshot
+window.addEventListener('pagehide', hideLoadingInstantly);
+
+// Shown again (including from the back/forward cache)
+window.addEventListener('pageshow', hideLoadingInstantly);
 
 // Export for use in other scripts
 window.LoadingManager = {

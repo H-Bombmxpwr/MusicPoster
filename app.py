@@ -886,11 +886,15 @@ def _content_disposition(filename):
 def surprise():
     surprise_me = SurpriseMe()
 
-    # When Posterfy styles enabled, go through style picker
+    # When Posterfy styles enabled, go through style picker.
+    # The fallback below renders at /surprise itself, so going Back to it
+    # rolls a new album; try a few picks so that path is rare.
     if POSTERFY_ENABLED:
-        artist_name, album_name = surprise_me.get_random_album()
-        album = Album(artist_name, album_name)
-        if album.album_found:
+        for _ in range(3):
+            artist_name, album_name = surprise_me.get_random_album()
+            album = Album(artist_name, album_name)
+            if not album.album_found:
+                continue
             # Redirect to a stable URL so Back from the editor returns to this
             # album's styles instead of rolling a new random one.
             return redirect(url_for('choose_style',
