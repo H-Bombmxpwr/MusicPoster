@@ -659,3 +659,93 @@ footer a:hover {
 .box input[type="text"] {
     text-overflow: ellipsis;
 }
+
+/* ============================================================
+   Home: single-screen layout + smooth poster columns
+   ============================================================ */
+
+/* Fit the whole home page in one screen; footer sits at the bottom */
+html:has(body.home-page) { height: 100%; }
+
+body.home-page {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.home-page .home-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 16px;
+}
+
+.home-page .header-container {
+    padding: clamp(12px, 3vh, 40px) 20px clamp(12px, 3vh, 32px);
+}
+
+.home-page .grid {
+    width: 100%;
+    padding: clamp(22px, 4vh, 40px) 30px;
+}
+
+.home-page .home-footer {
+    flex-shrink: 0;
+    padding: clamp(12px, 2.5vh, 24px) 20px;
+    background: transparent;
+}
+
+/* Very short windows (landscape phones, tiny laptops): allow scrolling
+   rather than cutting off the search form */
+@media (max-height: 620px) {
+    body.home-page { height: auto; min-height: 100dvh; overflow-y: auto; }
+}
+
+/* Poster columns */
+.poster-scroll-container.left { left: 20px; }
+.poster-scroll-container.right { right: 20px; }
+
+.poster-track {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: poster-scroll linear infinite;
+    will-change: transform;
+}
+
+.poster-track.reverse { animation-direction: reverse; }
+
+/* Hover a column to pause it (and tilt a poster) */
+.poster-scroll-container:hover .poster-track { animation-play-state: paused; }
+
+@keyframes poster-scroll {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(0, -50%, 0); }
+}
+
+.poster-track .poster-item {
+    flex-shrink: 0;
+    width: 160px;
+    /* Reserve the slot before the image arrives: no layout jumps.
+       margin (not gap) keeps both halves identical for a seamless loop. */
+    aspect-ratio: 740 / 1200;
+    margin: 0 0 30px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.poster-track .poster-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity .6s ease;
+}
+
+.poster-track .poster-item.loaded img { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+    .poster-track { animation: none; }
+}

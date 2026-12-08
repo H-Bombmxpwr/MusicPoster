@@ -14,12 +14,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 
-<body>
-    <!-- Left Poster Scroll -->
-    <div class="poster-scroll-container" style="left: 10px;">
-        <!-- JavaScript will dynamically add poster items here -->
-    </div>
+<body class="home-page">
+    <!-- Poster columns (built by scroll.js) -->
+    <div class="poster-scroll-container left" aria-hidden="true"></div>
+    <div class="poster-scroll-container right" aria-hidden="true"></div>
 
+    <main class="home-main">
     <!-- Header -->
     <div class="header-container">
         <a href="{{ url_for('home') }}">
@@ -32,10 +32,6 @@
 
     <!-- Main Form -->
     <form class="grid" action="{{ '/choose-style' if posterfy_enabled else '/result' }}" method="POST" autocomplete="off">
-        <center>
-            <img src="{{ img_data }}" alt="">
-        </center>
-
         <!-- Hidden fields for form submission -->
         <input type="hidden" name="artist" id="artist" value="">
         <input type="hidden" name="album_id" id="selected-album-id" value="">
@@ -74,43 +70,19 @@
             <a href="{{ url_for('mosaic') }}">View Examples</a>
             <a href="{{ url_for('top50_page') }}">Today's Top Albums</a>
         </div>
-        <p class="home-links-hint">Today's Top Albums is a freshly generated poster wall of the current top records — click any poster to customize it.</p>
+        <p class="home-links-hint">A fresh wall of posters for today's top albums. Click one to make it yours.</p>
     </form>
+    </main>
 
-    <!-- Right Poster Scroll -->
-    <div class="poster-scroll-container" style="right: 10px;">
-        <!-- JavaScript will dynamically add poster items here -->
-    </div>
-
-    <!-- Footer Gradient -->
-    <div id="grad1"></div>
-
-    <!-- Footer -->
-    <footer>
-        <a href="{{ url_for('about') }}">About This Project</a>
+    <footer class="home-footer">
+        <a href="{{ url_for('about') }}">About this project</a>
     </footer>
 
     <!-- Scripts -->
     <script src="{{ url_for('static', filename='js/loading.js') }}"></script>
     <script src="{{ url_for('static', filename='js/autocomplete.js') }}"></script>
+    <script>window.SCROLL_POSTERS = {{ scroll_posters|tojson }};</script>
     <script src="{{ url_for('static', filename='js/scroll.js') }}"></script>
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const posters = {{ scroll_posters|tojson }};
-        const leftContainer = document.querySelector('.poster-scroll-container[style="left: 10px;"]');
-        const rightContainer = document.querySelector('.poster-scroll-container[style="right: 10px;"]');
-        posters.forEach((src, i) => {
-            const item = document.createElement('div');
-            item.className = 'poster-item autoscroll';
-            const img = document.createElement('img');
-            img.src = '/thumb/' + src + '?w=120';
-            img.alt = 'poster';
-            img.loading = 'lazy';
-            item.appendChild(img);
-            (i % 2 === 0 ? leftContainer : rightContainer).appendChild(item);
-        });
-    });
-    </script>
 </body>
 
 </html>

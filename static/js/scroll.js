@@ -1,99 +1,68 @@
 /**
- * Smooth infinite scroll animation for poster galleries
- * Uses CSS transforms for better performance and smoother animation
+ * Home page poster columns.
+ *
+ * Each column is a track holding the poster list twice, animated with a CSS
+ * transform from 0 to -50% on a loop: GPU-composited, sub-pixel smooth, and
+ * seamless because the second half is identical to the first.
+ *
+ * Every slot has a fixed aspect ratio (all posters are 740×1200), so images
+ * loading in never change the layout; they just fade in.
  */
 
-document.addEventListener('DOMContentLoaded', function () {
-    const leftContainer = document.querySelector('.poster-scroll-container[style*="left"]');
-    const rightContainer = document.querySelector('.poster-scroll-container[style*="right"]');
+(function () {
+    const SECONDS_PER_POSTER = 7;   // scroll speed
+    const MAX_TILT = 14;            // degrees, hover tilt
 
-    if (!leftContainer || !rightContainer) return;
+    function buildColumn(container, sources, reverse) {
+        if (!container || !sources.length) return;
 
-    // Configuration
-    const SCROLL_SPEED = 0.3; // pixels per frame
-    const CLONE_BUFFER = 2; // Number of times to clone content for seamless loop
+        const track = document.createElement('div');
+        track.className = 'poster-track' + (reverse ? ' reverse' : '');
 
-    /**
-     * Initialize a scroll container with cloned content and animation
-     */
-    function initScrollContainer(container, direction = 1) {
-        // Wait for posters to be added by random.js
-        setTimeout(() => {
-            const originalContent = container.innerHTML;
-            
-            // Clone content for seamless looping
-            for (let i = 0; i < CLONE_BUFFER; i++) {
-                container.innerHTML += originalContent;
-            }
+        // One "set" must be at least a screen tall or the loop shows a gap
+        const approxSlot = 290; // px: 160px-wide poster + spacing
+        const repeats = Math.max(1, Math.ceil((window.innerHeight + approxSlot) / (sources.length * approxSlot)));
+        const set = [];
+        for (let r = 0; r < repeats; r++) set.push(...sources);
 
-            // Create smooth scroll animation
-            let scrollPosition = direction === 1 ? 0 : container.scrollHeight / (CLONE_BUFFER + 1);
-            let animationId;
-            let isRunning = true;
+        const makeItem = (src, eager) => {
+            const item = document.createElement('div');
+            item.className = 'poster-item';
+            const img = document.createElement('img');
+            img.alt = '';
+            img.decoding = 'async';
+            img.loading = eager ? 'eager' : 'lazy';
+            img.addEventListener('load', () => item.classList.add('loaded'), { once: true });
+            img.addEventListener('error', () => item.classList.add('loaded'), { once: true });
+            img.src = '/thumb/' + src + '?w=240';
+            item.appendChild(img);
+            return item;
+        };
 
-            function animate() {
-                if (!isRunning) return;
+        // First copy loads eagerly (it's what you see); the duplicate half
+        // reuses the same URLs, so the browser serves it from cache.
+        set.forEach(src => track.appendChild(makeItem(src, true)));
+        set.forEach(src => track.appendChild(makeItem(src, false)));
 
-                scrollPosition += SCROLL_SPEED * direction;
+        track.style.animationDuration = (set.length * SECONDS_PER_POSTER) + 's';
+        // Desync the two columns
+        track.style.animationDelay = (-Math.random() * set.length * SECONDS_PER_POSTER) + 's';
 
-                // Reset position for seamless loop
-                const resetPoint = container.scrollHeight / (CLONE_BUFFER + 1);
-                
-                if (direction === 1 && scrollPosition >= resetPoint) {
-                    scrollPosition = 0;
-                } else if (direction === -1 && scrollPosition <= 0) {
-                    scrollPosition = resetPoint;
-                }
-
-                container.scrollTop = scrollPosition;
-                animationId = requestAnimationFrame(animate);
-            }
-
-            // Start animation
-            animationId = requestAnimationFrame(animate);
-
-            // Pause on hover for better UX
-            container.addEventListener('mouseenter', () => {
-                isRunning = false;
-                cancelAnimationFrame(animationId);
-            });
-
-            container.addEventListener('mouseleave', () => {
-                isRunning = true;
-                animationId = requestAnimationFrame(animate);
-            });
-
-            // Cleanup on page unload
-            window.addEventListener('beforeunload', () => {
-                isRunning = false;
-                cancelAnimationFrame(animationId);
-            });
-
-        }, 100); // Small delay to ensure random.js has populated the containers
+        container.appendChild(track);
+        initTilt(container);
     }
 
-    // Initialize both containers with opposite scroll directions
-    initScrollContainer(leftContainer, 1);  // Scroll down
-    initScrollContainer(rightContainer, -1); // Scroll up
-
-    /**
-     * 3D tilt-on-hover for scroll posters.
-     * Delegated so it also works on the cloned loop content.
-     */
     function initTilt(container) {
-        const MAX_TILT = 14; // degrees
-
         container.addEventListener('mousemove', (e) => {
             const item = e.target.closest('.poster-item');
             if (!item) return;
             const rect = item.getBoundingClientRect();
-            const px = (e.clientX - rect.left) / rect.width - 0.5;   // -0.5 .. 0.5
+            const px = (e.clientX - rect.left) / rect.width - 0.5;
             const py = (e.clientY - rect.top) / rect.height - 0.5;
             item.style.transform =
                 `perspective(600px) rotateY(${px * MAX_TILT * 2}deg) rotateX(${-py * MAX_TILT * 2}deg) scale(1.06)`;
             item.style.zIndex = '3';
         });
-
         container.addEventListener('mouseout', (e) => {
             const item = e.target.closest('.poster-item');
             if (!item || item.contains(e.relatedTarget)) return;
@@ -102,6 +71,15 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    initTilt(leftContainer);
-    initTilt(rightContainer);
-});
+    document.addEventListener('DOMContentLoaded', () => {
+        const posters = Array.isArray(window.SCROLL_POSTERS) ? window.SCROLL_POSTERS : [];
+        if (!posters.length) return;
+        // Columns are hidden on narrow screens; don't download anything there
+        if (window.matchMedia('(max-width: 900px)').matches) return;
+
+        const left = posters.filter((_, i) => i % 2 === 0);
+        const right = posters.filter((_, i) => i % 2 === 1);
+        buildColumn(document.querySelector('.poster-scroll-container.left'), left, false);
+        buildColumn(document.querySelector('.poster-scroll-container.right'), right.length ? right : left, true);
+    });
+})();
