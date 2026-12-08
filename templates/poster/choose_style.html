@@ -15,7 +15,7 @@
 
 <body>
     <!-- Back Button -->
-    <a href="{{ url_for('home') }}" class="back-btn">
+    <a href="{{ url_for('home') }}" class="back-btn js-back">
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
         </svg>
@@ -48,11 +48,11 @@
     <!-- Style Gallery (hidden until all loaded) -->
     <div class="style-gallery" id="style-gallery" style="display:none;">
         {% set style_info = {
-            'classic': {'label': 'Classic', 'desc': 'Original layout with cover art, tracklist, and album info'},
-            'standard': {'label': 'Standard', 'desc': 'Full-width cover with gradient fade and two-column tracklist'},
-            'frame': {'label': 'Frame', 'desc': 'Clean bordered design with separator line and structured layout'},
-            'basic': {'label': 'Basic', 'desc': 'Minimal poster with just the cover, title, and key details'},
-            'fullcover': {'label': 'Full Cover', 'desc': 'Album art fills the poster with text overlaid on a dark gradient'}
+            'classic': {'label': 'Classic', 'desc': 'Original layout with cover art, tracklist, and album info', 'tracklist': true},
+            'standard': {'label': 'Standard', 'desc': 'Full-width cover with gradient fade and two-column tracklist', 'tracklist': true},
+            'frame': {'label': 'Frame', 'desc': 'Clean bordered design with separator line and the full tracklist', 'tracklist': true},
+            'basic': {'label': 'Basic', 'desc': 'Minimal poster with just the cover, title, and key details. Best for singles and EPs', 'tracklist': false},
+            'fullcover': {'label': 'Full Cover', 'desc': 'Album art fills the poster with text overlaid. Best for singles and EPs', 'tracklist': false}
         } %}
         {% for style in styles %}
         <div class="style-card" id="card-{{ style }}" data-style="{{ style }}">
@@ -65,7 +65,14 @@
 
             <!-- Style label + description below the poster -->
             <div class="card-details">
-                <div class="card-style-label">{{ style_info[style].label }}</div>
+                <div class="card-style-label">
+                    {{ style_info[style].label }}
+                    {% if style_info[style].tracklist %}
+                    <span class="card-tag tracklist">Tracklist</span>
+                    {% else %}
+                    <span class="card-tag">Cover only</span>
+                    {% endif %}
+                </div>
                 <div class="card-style-desc">{{ style_info[style].desc }}</div>
             </div>
 
@@ -157,6 +164,7 @@
         &nbsp;&middot;&nbsp;
         <a href="{{ url_for('about') }}">About</a>
     </footer>
+    <script src="{{ url_for('static', filename='js/back.js') }}"></script>
 </body>
 
 </html>

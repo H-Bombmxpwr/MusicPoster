@@ -268,7 +268,70 @@
     flex-wrap: wrap;
 }
 
-.stage-tools .change-style-form { margin: 0; display: contents; }
+.stage-tools { align-items: center; }
+
+/* Style switcher: the most important control in the toolbar, so it gets the accent */
+.style-picker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 107, 53, 0.6);
+    background: rgba(255, 107, 53, 0.12);
+    color: var(--ed-text);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.style-picker:hover,
+.style-picker:focus-within {
+    border-color: var(--ed-accent);
+    background: rgba(255, 107, 53, 0.2);
+}
+
+/* Icon, "Style" and caret sit over the select so the whole pill opens it */
+.style-picker svg {
+    position: absolute;
+    left: 11px;
+    width: 15px;
+    height: 15px;
+    fill: var(--ed-accent);
+    pointer-events: none;
+}
+.style-picker-label {
+    position: absolute;
+    left: 32px;
+    color: var(--ed-accent);
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.style-picker select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ed-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    height: 100%;
+    padding: 0 30px 0 74px;
+    border-radius: 9px;
+    outline: none;
+}
+
+.style-picker select option,
+.style-picker select optgroup { background: #1a1a1a; color: #e8e8e8; }
+
+.style-picker .style-picker-caret {
+    position: absolute;
+    right: 8px;
+    pointer-events: none;
+}
 
 .editor-page .layout-btn {
     height: 34px;

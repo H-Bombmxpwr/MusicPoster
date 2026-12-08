@@ -31,7 +31,7 @@
     </div>
 
     <!-- Main Form -->
-    <form class="grid" action="{{ '/choose-style' if posterfy_enabled else '/result' }}" method="POST" autocomplete="off">
+    <form class="grid" action="{{ '/choose-style' if posterfy_enabled else '/result' }}" method="{{ 'GET' if posterfy_enabled else 'POST' }}" autocomplete="off">
         <!-- Hidden fields for form submission -->
         <input type="hidden" name="artist" id="artist" value="">
         <input type="hidden" name="album_id" id="selected-album-id" value="">

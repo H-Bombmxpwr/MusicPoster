@@ -27,7 +27,7 @@
     <!-- Top bar -->
     <header class="editor-topbar">
         <div class="topbar-left">
-            <a href="{{ url_for('home') }}" class="topbar-back" title="Back to search">
+            <a href="{{ url_for('home') }}" class="topbar-back js-back" title="Back">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
                 </svg>
@@ -89,6 +89,26 @@
                     Click anything on the poster to edit it · drag to move · arrow keys to nudge
                 </span>
                 <div class="stage-tools">
+                    <label class="style-picker" for="poster-style" title="Switch poster style. Classic, Standard and Frame include the tracklist">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/>
+                        </svg>
+                        <span class="style-picker-label">Style</span>
+                        <select id="poster-style" onchange="updatePosterColor(null, false, false)">
+                            {% set style_labels = {'classic': 'Classic', 'standard': 'Standard', 'frame': 'Frame', 'basic': 'Basic', 'fullcover': 'Full Cover'} %}
+                            <optgroup label="With tracklist">
+                                {% for s in ['classic', 'standard', 'frame'] %}
+                                <option value="{{ s }}" {% if s == poster_style|default('classic') %}selected{% endif %}>{{ style_labels[s] }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="Cover only (no tracklist)">
+                                {% for s in ['basic', 'fullcover'] %}
+                                <option value="{{ s }}" {% if s == poster_style|default('classic') %}selected{% endif %}>{{ style_labels[s] }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                        <svg class="style-picker-caret" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>
+                    </label>
                     <button type="button" id="move-elements-btn" class="layout-btn" onclick="DragLayout.toggle()" title="Always show element outlines">
                         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M3 5v4h2V5h4V3H5c-1.1 0-2 .9-2 2zm2 10H3v4c0 1.1.9 2 2 2h4v-2H5v-4zm14 4h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5c0-1.1-.9-2-2-2z"/>
@@ -101,18 +121,6 @@
                         </svg>
                         Reset layout
                     </button>
-                    <form method="POST" action="{{ url_for('choose_style') }}" class="change-style-form">
-                        <input type="hidden" name="artist" value="{{ artist_name }}">
-                        <input type="hidden" name="album" value="{{ album_name }}">
-                        <input type="hidden" name="album_id" value="{{ album_id }}">
-                        <input type="hidden" name="spotify_type" value="{{ spotify_type|default('album') }}">
-                        <button type="submit" class="layout-btn" title="Pick a different poster template">
-                            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/>
-                            </svg>
-                            Change style
-                        </button>
-                    </form>
                 </div>
             </div>
             {% else %}
@@ -333,7 +341,6 @@
     <input type="hidden" id="track-count" value="{{ num_tracks|default(0) }}">
     <input type="hidden" id="album-id" value="{{ album_id|default('') }}">
     <input type="hidden" id="musichoarders-url" value="{{ musichoarders_url }}">
-    <input type="hidden" id="poster-style" value="{{ poster_style|default('classic') }}">
     <input type="hidden" id="spotify-type" value="{{ spotify_type|default('album') }}">
     
     <!-- Track data as JSON -->
@@ -470,6 +477,7 @@
             }
         }
     </script>
+    <script src="{{ url_for('static', filename='js/back.js') }}"></script>
 </body>
 
 </html>

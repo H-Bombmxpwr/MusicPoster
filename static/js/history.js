@@ -57,6 +57,7 @@ const PosterHistory = {
         if (!prev) return 'Original';
         const changes = [];
 
+        if (prev.style !== next.style) changes.push(`Style: ${next.style}`);
         if (prev.backgroundColor !== next.backgroundColor) changes.push(`Background ${next.backgroundColor}`);
         if (prev.textColor !== next.textColor) changes.push(`Text ${next.textColor}`);
         if (prev.font !== next.font) changes.push(`Font: ${next.font}`);

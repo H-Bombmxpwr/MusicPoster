@@ -177,6 +177,14 @@ const PosterState = {
         this.font = document.getElementById('poster-font')?.value || this.font;
         this.texture = document.getElementById('poster-texture')?.value || this.texture;
         this.aspect = document.getElementById('poster-aspect')?.value || this.aspect;
+
+        // Style switch: each style lays elements out differently, so moved
+        // positions from the old style don't carry over.
+        const styleVal = document.getElementById('poster-style')?.value;
+        if (styleVal && styleVal !== this.style) {
+            this.style = styleVal;
+            this.offsets = {};
+        }
         const codeEl = document.getElementById('show-code');
         if (codeEl) this.showCode = codeEl.checked;
 
@@ -255,6 +263,7 @@ const PosterState = {
             font: this.font,
             texture: this.texture,
             aspect: this.aspect,
+            style: this.style,
             showCode: this.showCode,
             offsets: this.offsets,
             customArtist: this.customArtist,
@@ -280,6 +289,7 @@ const PosterState = {
         this.font = s.font;
         this.texture = s.texture;
         this.aspect = s.aspect;
+        if (s.style) this.style = s.style;
         this.showCode = s.showCode !== false;
         this.offsets = JSON.parse(JSON.stringify(s.offsets || {}));
         this.customArtist = s.customArtist;
@@ -310,6 +320,7 @@ const PosterState = {
         setVal('poster-font', this.font);
         setVal('poster-texture', this.texture);
         setVal('poster-aspect', this.aspect);
+        setVal('poster-style', this.style);
         setChecked('tabulated', this.tabulated);
         setChecked('dotted', this.dotted);
         setChecked('show-code', this.showCode);

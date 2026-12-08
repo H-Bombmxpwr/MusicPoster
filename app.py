@@ -325,13 +325,17 @@ def share_poster(item_id):
 
 # ── Posterfy style picker ──
 
-@app.route("/choose-style", methods=['POST'])
+@app.route("/choose-style", methods=['GET', 'POST'])
 def choose_style():
-    """Show all poster style variants for user to pick from"""
-    if not POSTERFY_ENABLED:
+    """Show all poster style variants for user to pick from.
+
+    GET is the normal way in (so browser Back returns here without a
+    resubmit prompt); POST is still accepted for old forms/links.
+    """
+    if not POSTERFY_ENABLED and request.method == 'POST':
         return redirect(url_for('result'), code=307)  # forward POST
 
-    output = request.form.to_dict()
+    output = request.values.to_dict()
     artist = output.get("artist", "")
     album_name = output.get("album", "")
     album_id = output.get("album_id", "")
@@ -867,11 +871,13 @@ def surprise():
         artist_name, album_name = surprise_me.get_random_album()
         album = Album(artist_name, album_name)
         if album.album_found:
-            return render_template("poster/choose_style.html",
-                                   artist_name=album.artist_name,
-                                   album_name=album.album_name,
-                                   album_id=album.album_id,
-                                   styles=POSTER_STYLES)
+            # Redirect to a stable URL so Back from the editor returns to this
+            # album's styles instead of rolling a new random one.
+            return redirect(url_for('choose_style',
+                                    artist=album.artist_name,
+                                    album=album.album_name,
+                                    album_id=album.album_id,
+                                    spotify_type=album.spotify_type))
 
     # Fallback / POSTERFY_ENABLED=False: generate classic poster directly
     img_data, album_name, artist_name, background_color, text_color = surprise_me.generate_random_poster()
