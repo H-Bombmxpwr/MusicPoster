@@ -180,9 +180,29 @@ def home():
             if os.path.isdir(style_dir):
                 scroll_posters += [f'posters_generated/{style}/{f}' for f in os.listdir(style_dir)
                                    if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+    # The same album exists once per style folder; keep one random version of
+    # each so the columns never show an album twice. Names are compared without
+    # case or punctuation, and generated "Artist - Album" names also match on
+    # the album alone, since legacy files are named "Arctic_Monkeys_AM.jpg" or
+    # just "1989.jpg".
+    def album_keys(path):
+        name = os.path.splitext(os.path.basename(path))[0]
+        norm = lambda t: re.sub(r'[^a-z0-9]', '', t.lower())
+        keys = {norm(name)}
+        if ' - ' in name:
+            keys.add(norm(name.split(' - ', 1)[1]))
+        return keys - {''}
+
     random.shuffle(scroll_posters)
+    seen = set()
+    unique_posters = []
+    for path in scroll_posters:
+        keys = album_keys(path)
+        if not keys & seen:
+            seen |= keys
+            unique_posters.append(path)
     # Only need ~30 for the scroll effect
-    scroll_posters = scroll_posters[:30]
+    scroll_posters = unique_posters[:30]
     return render_template("home/index.html", posterfy_enabled=POSTERFY_ENABLED, scroll_posters=scroll_posters)
 
 
