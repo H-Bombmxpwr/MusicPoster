@@ -187,8 +187,10 @@ ASPECT_PRESETS = {
 
 class Utility:
     def __init__(self, album, resolution='medium', style='classic',
-                 font='oswald', texture='none', aspect='poster'):
+                 font='oswald', texture='none', aspect='poster', show_code=True):
         self.album = album
+        # False hides the Spotify scan code (e.g. for Apple Music listeners)
+        self.show_code = bool(show_code)
         self.resolution = resolution
         self.style = style if style in POSTER_STYLES else 'classic'
         self.font = font if font in FONT_CHOICES else 'oswald'
@@ -886,6 +888,8 @@ class Utility:
 
     def overlay_code_banner(self, poster, x_override=None, y_override=None, transparent_bg=False):
         """Overlay the Spotify code banner, scaled appropriately"""
+        if not self.show_code:
+            return
         banner_width = self._scale(self._base_banner_width)
         banner_height = self._scale(self._base_banner_height)
 
@@ -1368,107 +1372,9 @@ class Utility:
         return data
 
     def generateSVG(self):
-        """Generate an SVG version of the poster"""
-        # Collect all the data needed for SVG
-        svg_data = {
-            'width': self.width,
-            'height': self.height,
-            'background': self.album.background,
-            'text_color': self.album.text_color,
-            'artist_name': self.album.artist_name.upper(),
-            'album_name': self.album.album_name.upper(),
-            'release_date': self.album.getReleaseDate(),
-            'runtime': self.album.getRuntime(),
-            'label': "Released by " + self.album.getLabel().split(',')[0],
-            'tracks': self.album.getTracks()[:30],
-            'album_cover_url': self.album.getCoverArt()[0]['url'],
-            'margin': self.margin,
-            'below_pic_h': self.below_pic_h,
-        }
-        
-        return self._buildSVG(svg_data)
-    
-    def _buildSVG(self, data):
-        """Build SVG string from poster data"""
-        w = data['width']
-        h = data['height']
-        margin = data['margin']
-        below_pic_h = data['below_pic_h']
-        bg = data['background']
-        text_color = data['text_color']
-        
-        # Font sizes scaled
-        artist_font = self._scale_font(self._base_artist_font_size)
-        album_font = self._scale_font(self._base_album_font_size)
-        track_font = self._scale_font(20)  # Average track font
-        info_font = self._scale_font(self._base_date_font_size)
-        
-        # Album cover size
-        cover_size = self._scale(640)
-        
-        # Build SVG
-        svg_parts = []
-        svg_parts.append(f'''<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" 
-     width="{w}" height="{h}" viewBox="0 0 {w} {h}">
-  <defs>
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500&amp;display=swap');
-      .artist {{ font-family: 'Oswald', sans-serif; font-size: {artist_font}px; font-weight: 500; fill: {text_color}; }}
-      .album {{ font-family: 'Oswald', sans-serif; font-size: {album_font}px; font-weight: 500; fill: {text_color}; }}
-      .track {{ font-family: 'Oswald', sans-serif; font-size: {track_font}px; font-weight: 500; fill: {text_color}; }}
-      .info {{ font-family: 'Oswald', sans-serif; font-size: {info_font}px; font-weight: 500; fill: {text_color}; }}
-    </style>
-  </defs>
-  
-  <!-- Background -->
-  <rect width="{w}" height="{h}" fill="{bg}"/>
-  
-  <!-- Album Cover (embedded as image) -->
-  <image x="{margin}" y="{margin}" width="{cover_size}" height="{cover_size}" 
-         xlink:href="{data['album_cover_url']}" preserveAspectRatio="xMidYMid slice"/>
-''')
-        
-        # Artist name (right aligned)
-        y_pos = below_pic_h + self._scale(50)
-        svg_parts.append(f'  <text x="{w - margin}" y="{y_pos}" class="artist" text-anchor="end">{self._escape_xml(data["artist_name"])}</text>')
-        
-        # Album name
-        y_pos += self._scale(50)
-        svg_parts.append(f'  <text x="{w - margin}" y="{y_pos}" class="album" text-anchor="end">{self._escape_xml(data["album_name"])}</text>')
-        
-        # Tracks
-        track_y = below_pic_h + self._scale(10)
-        track_spacing = self._scale(35)
-        for i, track in enumerate(data['tracks'][:15], 1):  # Limit for SVG
-            track_clean = re.sub(r'\(.*?\)', '', track).strip()
-            if not any(is_non_latin_glyph(ch) for ch in track_clean):
-                track_clean = track_clean.upper()
-            svg_parts.append(f'  <text x="{margin}" y="{track_y}" class="track">{i}  {self._escape_xml(track_clean)}</text>')
-            track_y += track_spacing
-        
-        # Release date and runtime
-        info_y = below_pic_h + self._scale(240)
-        svg_parts.append(f'  <text x="{w - margin}" y="{info_y}" class="info" text-anchor="end">{self._escape_xml(data["release_date"])}</text>')
-        info_y += self._scale(40)
-        svg_parts.append(f'  <text x="{w - margin}" y="{info_y}" class="info" text-anchor="end">{data["runtime"]}</text>')
-        
-        # Label
-        info_y += self._scale(50)
-        svg_parts.append(f'  <text x="{w - margin}" y="{info_y}" class="info" text-anchor="end">{self._escape_xml(data["label"])}</text>')
-        
-        svg_parts.append('</svg>')
-        
-        return '\n'.join(svg_parts)
-    
-    def _escape_xml(self, text):
-        """Escape special XML characters"""
-        return (text
-            .replace('&', '&amp;')
-            .replace('<', '&lt;')
-            .replace('>', '&gt;')
-            .replace('"', '&quot;')
-            .replace("'", '&#39;'))
+        """SVG of exactly what buildPoster draws (see src/svg_export.py)"""
+        from src.svg_export import render_svg
+        return render_svg(self)
 
     def scaleDown(self, text, x1, y1, x2, y2, font, font_size):
         im = Image.new("RGB", (x2-x1, y2-y1), "#fff")

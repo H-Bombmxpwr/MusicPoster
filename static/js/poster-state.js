@@ -25,6 +25,7 @@ const PosterState = {
     font: 'oswald',
     texture: 'none',
     aspect: 'poster',
+    showCode: true,
 
     // Drag-layout offsets per element, in base (740-wide) canvas units:
     // { tracks: [dx, dy], banner: [dx, dy], ... }
@@ -58,6 +59,7 @@ const PosterState = {
         this.font = document.getElementById('poster-font')?.value || 'oswald';
         this.texture = document.getElementById('poster-texture')?.value || 'none';
         this.aspect = document.getElementById('poster-aspect')?.value || 'poster';
+        this.showCode = document.getElementById('show-code')?.checked ?? true;
         this.backgroundColor = document.getElementById('current-background-color')?.value || '#FFFFFF';
         this.textColor = document.getElementById('current-text-color')?.value || '#000000';
         this.tabulated = document.getElementById('tabulated')?.checked || false;
@@ -130,6 +132,7 @@ const PosterState = {
             font: this.font,
             texture: this.texture,
             aspect: this.aspect,
+            show_code: this.showCode,
             offsets: this.offsets,
             background: this.backgroundColor,
             text: this.textColor,
@@ -174,6 +177,8 @@ const PosterState = {
         this.font = document.getElementById('poster-font')?.value || this.font;
         this.texture = document.getElementById('poster-texture')?.value || this.texture;
         this.aspect = document.getElementById('poster-aspect')?.value || this.aspect;
+        const codeEl = document.getElementById('show-code');
+        if (codeEl) this.showCode = codeEl.checked;
 
         // Sync custom tracks from track inputs (empty string = hide track text)
         const trackInputs = document.querySelectorAll('[data-track-num]');
@@ -250,6 +255,7 @@ const PosterState = {
             font: this.font,
             texture: this.texture,
             aspect: this.aspect,
+            showCode: this.showCode,
             offsets: this.offsets,
             customArtist: this.customArtist,
             customAlbum: this.customAlbum,
@@ -274,6 +280,7 @@ const PosterState = {
         this.font = s.font;
         this.texture = s.texture;
         this.aspect = s.aspect;
+        this.showCode = s.showCode !== false;
         this.offsets = JSON.parse(JSON.stringify(s.offsets || {}));
         this.customArtist = s.customArtist;
         this.customAlbum = s.customAlbum;
@@ -305,6 +312,7 @@ const PosterState = {
         setVal('poster-aspect', this.aspect);
         setChecked('tabulated', this.tabulated);
         setChecked('dotted', this.dotted);
+        setChecked('show-code', this.showCode);
 
         // Rebuild the track editor (removal state), then apply custom names
         if (typeof populateTrackEditor === 'function') {

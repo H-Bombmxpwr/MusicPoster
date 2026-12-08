@@ -3,12 +3,13 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Community Gallery | Album Poster</title>
+    {% set seo_title = "Community Album Posters | Album Poster" %}
+    {% set seo_description = "Album posters designed and submitted by Album Poster users." %}
+    {% include "partials/seo.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/gallery.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='images/icon.png') }}">
 </head>
 
 <body>

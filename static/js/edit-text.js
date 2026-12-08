@@ -23,6 +23,21 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     populateTrackEditor();
+
+    // Enter in any text field applies immediately
+    document.querySelectorAll('#edit-artist, #edit-album, #edit-date, #edit-label, #edit-cover-url')
+        .forEach(input => input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyCustomChanges();
+            }
+        }));
+    document.getElementById('track-list')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('input[type="text"]')) {
+            e.preventDefault();
+            applyCustomChanges();
+        }
+    });
 });
 
 /**
@@ -256,65 +271,25 @@ function cleanTrackName(name) {
  * Apply all custom text changes and regenerate poster
  */
 function applyCustomChanges() {
-    // Ensure PosterState is initialized
     if (!window.PosterState) {
         console.error('PosterState not initialized');
         return;
     }
 
-    // Sync all form values to state
     PosterState.syncFromForm();
 
-    // Validate required fields
     if (!PosterState.artist || !PosterState.album) {
-        console.error('Missing required artist or album information');
         showErrorFeedback('Missing required information');
         return;
     }
 
-    // Debug log
-    console.log('Applying custom changes with state:', PosterState.getState());
-
-    // Show loading state
-    showLoadingState();
-
-    // Get full state for API call
-    const postData = PosterState.getState();
-
-    // Send update request
-    fetch('/update-poster-custom', {
-        method: 'POST',
-        body: JSON.stringify(postData),
-        headers: {
-            'Content-Type': 'application/json'
-        }
-    })
-    .then(response => {
-        if (!response.ok) throw new Error('Network response was not ok');
-        return response.json();
-    })
-    .then(data => {
-        if (data.img_data) {
-            updatePosterImage(data.img_data);
-
-            // Update color palette if new colors were returned
-            if (data.colors && typeof updateColorPalette === 'function') {
-                updateColorPalette(data.colors);
-            }
-
-            // Update truncation toggles from backend response
-            if (data.truncated_tracks) {
-                updateTruncateToggles(data.truncated_tracks);
-            }
-
-            // Show success feedback
+    // Same render path as every other edit, so element boxes (for on-canvas
+    // editing), truncation state, and undo history all stay in sync.
+    updatePosterColor(null, false, false).then(ok => {
+        if (ok) {
+            updateTruncateToggles(Array.from(PosterState.truncatedTracks));
             showSuccessFeedback();
         }
-    })
-    .catch(error => {
-        console.error('Error applying custom changes:', error);
-        hideLoadingState();
-        showErrorFeedback('Failed to apply changes. Please try again.');
     });
 }
 
@@ -382,38 +357,31 @@ function hideLoadingState() {
  * Show success feedback
  */
 function showSuccessFeedback() {
-    const applyBtn = document.querySelector('.apply-changes-btn');
-    if (!applyBtn) return;
-
-    const originalText = applyBtn.textContent;
-
-    applyBtn.textContent = 'Applied!';
-    applyBtn.style.background = '#00d26a';
-    applyBtn.style.transition = 'all 0.3s ease';
-
-    setTimeout(() => {
-        applyBtn.textContent = originalText;
-        applyBtn.style.background = '';
-    }, 2000);
+    document.querySelectorAll('.apply-changes-btn').forEach(btn => {
+        btn.dataset.label = btn.dataset.label || btn.textContent;
+        btn.textContent = 'Applied ✓';
+        btn.classList.add('is-success');
+        clearTimeout(btn._fbTimer);
+        btn._fbTimer = setTimeout(() => {
+            btn.textContent = btn.dataset.label;
+            btn.classList.remove('is-success');
+        }, 1600);
+    });
 }
 
 /**
  * Show error feedback
  */
 function showErrorFeedback(message) {
-    const applyBtn = document.querySelector('.apply-changes-btn');
-    if (!applyBtn) return;
-
-    const originalText = applyBtn.textContent;
-
-    applyBtn.textContent = 'Error';
-    applyBtn.style.background = '#ff4757';
-    applyBtn.style.transition = 'all 0.3s ease';
-
-    setTimeout(() => {
-        applyBtn.textContent = originalText;
-        applyBtn.style.background = '';
-    }, 2000);
-
+    document.querySelectorAll('.apply-changes-btn').forEach(btn => {
+        btn.dataset.label = btn.dataset.label || btn.textContent;
+        btn.textContent = 'Error';
+        btn.classList.add('is-error');
+        clearTimeout(btn._fbTimer);
+        btn._fbTimer = setTimeout(() => {
+            btn.textContent = btn.dataset.label;
+            btn.classList.remove('is-error');
+        }, 2000);
+    });
     console.error(message);
 }

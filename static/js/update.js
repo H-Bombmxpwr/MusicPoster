@@ -16,7 +16,7 @@ function updatePosterColor(color, isBackground = false, isText = false) {
     // Ensure PosterState is initialized
     if (!window.PosterState || !PosterState.artist) {
         console.error('PosterState not initialized');
-        return;
+        return Promise.resolve(false);
     }
 
     // Sync current form state
@@ -54,8 +54,9 @@ function updatePosterColor(color, isBackground = false, isText = false) {
     const controller = new AbortController();
     pendingRequest = controller;
 
-    // Use the custom endpoint that preserves all state
-    fetch('/update-poster-custom', {
+    // Use the custom endpoint that preserves all state.
+    // Resolves true when a new render landed, false otherwise.
+    return fetch('/update-poster-custom', {
         method: 'POST',
         body: JSON.stringify(postData),
         headers: {
@@ -100,17 +101,18 @@ function updatePosterColor(color, isBackground = false, isText = false) {
         }
 
         hidePosterLoading();
+        return !!data.img_data;
     })
     .catch(error => {
-        pendingRequest = null;
-
         if (error.name === 'AbortError') {
-            console.log('Request aborted');
-            return;
+            // A newer request replaced this one; leave pendingRequest alone
+            return false;
         }
 
+        pendingRequest = null;
         console.error('Error updating poster:', error);
         hidePosterLoading();
+        return false;
     });
 }
 

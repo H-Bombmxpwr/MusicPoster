@@ -21,6 +21,7 @@ from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseUpload, MediaIoBaseDownload
 import io
+import urllib.parse
 from dotenv import load_dotenv
 
 load_dotenv(dotenv_path='keys.env')
@@ -29,6 +30,26 @@ DRIVE_FOLDER_ID = os.getenv('DRIVE_FOLDER_ID')
 
 app = Flask(__name__)
 app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dev-secret-key-change-in-prod')
+
+# ── SEO: absolute site URL for canonical links, Open Graph and the sitemap.
+# Set SITE_URL in production (e.g. https://example.com) so links don't depend
+# on the Host header behind a proxy.
+def get_site_url():
+    configured = os.getenv('SITE_URL', '').strip().rstrip('/')
+    if configured:
+        return configured
+    root = request.url_root.rstrip('/')
+    host = request.host.split(':')[0]
+    # Behind a TLS-terminating proxy Flask sees http://; public URLs are https
+    if root.startswith('http://') and host not in ('localhost', '127.0.0.1') and not host.startswith('192.168.') and not host.startswith('10.'):
+        root = 'https://' + root[len('http://'):]
+    return root
+
+
+@app.context_processor
+def inject_site_url():
+    return {'site_url': get_site_url()}
+
 
 # ── Feature flag: set to True to enable Posterfy-style poster variants ──
 POSTERFY_ENABLED = True
@@ -53,7 +74,15 @@ def _poster_options(src):
         'font': src.get('font', 'oswald') or 'oswald',
         'texture': src.get('texture', 'none') or 'none',
         'aspect': src.get('aspect', 'poster') or 'poster',
+        'show_code': _truthy(src.get('show_code', True)),
     }
+
+
+def _truthy(value):
+    """JSON bools or form/query strings ('0', 'false', 'off' → False)"""
+    if isinstance(value, str):
+        return value.strip().lower() not in ('0', 'false', 'off', 'no', '')
+    return bool(value)
 
 
 def _parse_offsets(raw):
@@ -82,7 +111,7 @@ def render_result_page(**kwargs):
         num_tracks=0, tracks=[], release_date='', label='',
         musichoarders_url='', poster_style='classic',
         truncated_tracks=[],
-        poster_font='oswald', poster_texture='none', poster_aspect='poster',
+        poster_font='oswald', poster_texture='none', poster_aspect='poster', poster_show_code=True,
         font_choices=FONT_CHOICES, textures=TEXTURES, aspect_presets=ASPECT_PRESETS,
         element_boxes={}, spotify_type='album',
     )
@@ -213,6 +242,7 @@ def result():
         poster_font=utility.font,
         poster_texture=utility.texture,
         poster_aspect=utility.aspect,
+        poster_show_code=utility.show_code,
         truncated_tracks=list(getattr(utility, 'truncated_tracks', set())),
         element_boxes=utility.get_normalized_boxes(),
         spotify_type=album.spotify_type,
@@ -284,9 +314,12 @@ def share_poster(item_id):
         poster_font=utility.font,
         poster_texture=utility.texture,
         poster_aspect=utility.aspect,
+        poster_show_code=utility.show_code,
         truncated_tracks=list(getattr(utility, 'truncated_tracks', set())),
         element_boxes=utility.get_normalized_boxes(),
         spotify_type=album.spotify_type,
+        is_permalink=True,
+        cover_url=(album.getCoverArt() or [{}])[0].get('url'),
     )
 
 
@@ -783,26 +816,46 @@ def download_poster():
     utility.custom_date = data.get('custom_date', None)
     utility.custom_label = data.get('custom_label', None)
 
-    if format_type.lower() == 'svg':
-        svg_content = utility.generateSVG()
-        return jsonify({
-            'type': 'svg',
-            'data': svg_content,
-            'filename': f"{album.album_name.replace(' ', '_')}_{utility.style}_{resolution}.svg"
-        })
+    fmt = (format_type or 'png').lower()
+    if fmt not in ('png', 'jpg', 'jpeg', 'svg'):
+        fmt = 'png'
+    stem = _download_stem(album.album_name, utility.style, resolution)
+
+    if fmt == 'svg':
+        payload = utility.generateSVG().encode('utf-8')
+        mimetype, filename = 'image/svg+xml', f"{stem}.svg"
     else:
         poster = utility.buildPoster()
-        img_bytes = utility.getImageBytes(poster, format='PNG', dpi=dpi)
+        buf = io.BytesIO()
+        if fmt in ('jpg', 'jpeg'):
+            poster.convert('RGB').save(buf, 'JPEG', quality=95, subsampling=0, dpi=(dpi, dpi), optimize=True)
+            mimetype, filename = 'image/jpeg', f"{stem}_{dpi}dpi.jpg"
+        else:
+            poster.save(buf, 'PNG', dpi=(dpi, dpi), optimize=False)
+            mimetype, filename = 'image/png', f"{stem}_{dpi}dpi.png"
+        payload = buf.getvalue()
 
-        encoded = base64.b64encode(img_bytes.getvalue()).decode('utf-8')
+    # Raw bytes (not base64 JSON): multi-MB data: URLs are slow and Safari
+    # chokes on them. The client turns the response into a Blob download.
+    resp = make_response(payload)
+    resp.mimetype = mimetype
+    resp.headers['Content-Disposition'] = _content_disposition(filename)
+    resp.headers['X-Filename'] = urllib.parse.quote(filename)
+    resp.headers['Access-Control-Expose-Headers'] = 'X-Filename, Content-Disposition'
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
-        return jsonify({
-            'type': 'png',
-            'data': f"data:image/png;base64,{encoded}",
-            'filename': f"{album.album_name.replace(' ', '_')}_{utility.style}_{resolution}_{dpi}dpi.png",
-            'width': utility.width,
-            'height': utility.height
-        })
+
+def _download_stem(album_name, style, resolution):
+    """Filesystem-safe base name: keeps letters (any script), digits, - and _."""
+    name = re.sub(r'[^\w\-]+', '_', (album_name or '').strip(), flags=re.UNICODE).strip('_')
+    return f"{(name or 'poster')[:80]}_{style}_{resolution}"
+
+
+def _content_disposition(filename):
+    ascii_name = filename.encode('ascii', 'ignore').decode('ascii') or 'poster'
+    return (f'attachment; filename="{ascii_name}"; '
+            f"filename*=UTF-8''{urllib.parse.quote(filename)}")
 
 
 @app.route("/surprise", methods=["GET"])
@@ -1006,6 +1059,69 @@ def gallery_image(file_id):
     response.cache_control.max_age = 86400 * 7
     response.cache_control.public = True
     return response
+
+
+# ── Crawlers ──
+
+@app.route("/robots.txt")
+def robots_txt():
+    site = get_site_url()
+    body = "\n".join([
+        "User-agent: *",
+        "Allow: /",
+        # Transient editor/API endpoints and per-user pages
+        "Disallow: /result",
+        "Disallow: /choose-style",
+        "Disallow: /my-top-albums",
+        "Disallow: /spotify-login",
+        "Disallow: /callback",
+        "Disallow: /logout",
+        "Disallow: /update-poster",
+        "Disallow: /update-poster-custom",
+        "Disallow: /download-poster",
+        "Disallow: /generate-",
+        "Disallow: /collage-poster",
+        "Disallow: /submit-poster",
+        "Disallow: /top50-",
+        "Disallow: /*-suggestions",
+        "Disallow: /link-preview",
+        "",
+        f"Sitemap: {site}/sitemap.xml",
+        "",
+    ])
+    resp = make_response(body)
+    resp.mimetype = 'text/plain'
+    resp.cache_control.max_age = 86400
+    return resp
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    site = get_site_url()
+    pages = [
+        (url_for('home'), 'weekly', '1.0'),
+        (url_for('top50_page'), 'daily', '0.8'),
+        (url_for('mosaic'), 'weekly', '0.6'),
+        (url_for('gallery'), 'weekly', '0.5'),
+        (url_for('about'), 'monthly', '0.4'),
+    ]
+    entries = "".join(
+        f"<url><loc>{site}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+        for path, freq, prio in pages)
+
+    # Today's chart wall gives crawlers real album pages to discover
+    manifest = top50.load_manifest() or {}
+    for item in (manifest.get('items') or [])[:50]:
+        if re.match(r'^[A-Za-z0-9]+$', item.get('id', '')):
+            loc = f"{site}{url_for('share_poster', item_id=item['id'])}?style={item.get('style', 'classic')}"
+            entries += f"<url><loc>{loc.replace('&', '&amp;')}</loc><changefreq>weekly</changefreq><priority>0.3</priority></url>"
+
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + entries + '</urlset>')
+    resp = make_response(xml)
+    resp.mimetype = 'application/xml'
+    resp.cache_control.max_age = 3600
+    return resp
 
 
 if __name__ == '__main__':

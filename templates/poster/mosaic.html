@@ -3,10 +3,11 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gallery | Album Poster</title>
-    <link rel="icon" href="{{ url_for('static', filename='images/icon.png') }}">
+    <title>Album Poster Gallery</title>
+    {% set seo_title = "Album Poster Gallery" %}
+    {% set seo_description = "A wall of album posters made with Album Poster. Find one you like and make your own from any album on Spotify." %}
+    {% include "partials/seo.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/mosaic.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

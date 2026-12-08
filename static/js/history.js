@@ -62,6 +62,7 @@ const PosterHistory = {
         if (prev.font !== next.font) changes.push(`Font: ${next.font}`);
         if (prev.texture !== next.texture) changes.push(`Finish: ${next.texture}`);
         if (prev.aspect !== next.aspect) changes.push(`Shape: ${next.aspect}`);
+        if (prev.showCode !== next.showCode) changes.push(next.showCode ? 'Show Spotify code' : 'Hide Spotify code');
         if (prev.tabulated !== next.tabulated || prev.dotted !== next.dotted) changes.push('Number format');
 
         const po = JSON.stringify(prev.offsets || {});

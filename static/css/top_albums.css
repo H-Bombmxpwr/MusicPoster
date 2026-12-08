@@ -202,6 +202,24 @@
 .card-poster {
     display: block;
     width: 100%;
+    position: relative;
+}
+
+.card-rank {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    min-width: 34px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font: 700 13px/1.2 system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.02em;
+    text-align: center;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
 }
 
 .card-img {

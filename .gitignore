@@ -143,3 +143,4 @@ static/posters/album-poster-ee299da3386a.json
 static/thumbs/
 # Today's Top Albums cache (auto-generated)
 static/top50/
+.DS_Store

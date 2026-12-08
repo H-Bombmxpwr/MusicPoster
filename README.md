@@ -1,127 +1,108 @@
 # Album Poster
 
-[![Website](https://img.shields.io/badge/Website-album.hxr.life-brightgreen)](https://album.hxr.life/)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-blue)](https://github.com/H-Bombmxpwr/MusicPoster)
+[![Live site](https://img.shields.io/badge/live-album.hxr.life-ff6b35)](https://album.hxr.life/)
+[![Python](https://img.shields.io/badge/python-3.11+-3776ab)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/flask-3.x-000000)](https://flask.palletsprojects.com/)
 
-An open-source tool that transforms any album on Spotify into a print-ready poster. Search by album name, or paste a Spotify URL, and Album Poster fetches the artwork, tracklist, and metadata to generate a professional-quality poster in seconds.
+Album Poster turns any album or playlist on Spotify into a printable poster. It pulls the cover art,
+tracklist, release date, runtime and label from the Spotify Web API, suggests a color palette taken from
+the artwork, and renders the poster on the server with Pillow.
 
-Each poster includes:
-
-- High-resolution album cover art
-- Full tracklist (up to 50 tracks)
-- Artist name and album title
-- Release date
-- Total runtime
-- Record label
-- A scannable Spotify code linking to the album
-
----
-
-## Poster Styles
-
-Five distinct poster layouts are available, inspired in part by [Posterfy](https://github.com/avictormorais/posterfy) by avictormorais.
-
-All examples below show **HAN** by **Berhana** ([Spotify](https://open.spotify.com/album/0dYLggTkorgK9OV4IgrBin)).
+**Try it at [album.hxr.life](https://album.hxr.life/).**
 
 | Classic | Standard | Frame | Basic | Full Cover |
 |:-------:|:--------:|:-----:|:-----:|:----------:|
 | ![Classic](examples/classic.png) | ![Standard](examples/standard.png) | ![Frame](examples/frame.png) | ![Basic](examples/basic.png) | ![Full Cover](examples/fullcover.png) |
 
----
+<sub>All examples: <em>HAN</em> by Berhana.</sub>
 
-## Customization
+## Features
 
-After generating a poster you can fine-tune it on the edit screen:
+- **Search** by artist and album with autocomplete, or paste a Spotify album or playlist link.
+- **Five layouts**, plus a choice of fonts, paper finishes and aspect ratios.
+- **On-canvas editing**: click any element on the poster to edit it, drag to reposition it, and use the arrow keys to nudge it.
+- **Text and tracklist edits**: change the artist, title, date and label, and rename, hide or un-truncate individual tracks.
+- **Colors** suggested from the cover art, plus a custom color picker and an eyedropper.
+- **HD covers** through [covers.musichoarders.xyz](https://covers.musichoarders.xyz). Picking a cover applies it straight to the poster.
+- **Undo history** for every change, and share links that rebuild the exact poster.
+- **Export** in high resolution at a configurable size and format.
+- **Today's Top Albums**: a wall of posters for the current US top albums chart, refreshed daily.
+- **Community gallery** of user-submitted posters.
 
-- **Colors** -- pick background and text colors manually, or choose from palette suggestions extracted from the album art.
-- **Text** -- override the artist name, album title, release date, label, and individual track names.
-- **Tracklist formatting** -- toggle tabulated alignment and dotted track numbers.
-- **Truncation control** -- for the Classic style, a per-track toggle lets you enable or disable automatic text truncation.
-- **Album art** -- supply a custom cover image URL.
-- **Download options** -- export as high-resolution PNG at configurable DPI.
+## How it works
 
----
+| Piece | Implementation |
+|---|---|
+| Album data | Spotify Web API through `spotipy`, with one shared client-credentials token and an in-memory cache |
+| Color palette | Adaptive palette quantization of the cover art (`src/helper.py`) |
+| Rendering | Pillow. Each layout reports element bounding boxes, which drive the drag-to-edit overlay |
+| Chart wall | Apple Music's public Top Albums feed, matched to Spotify and rendered in a background thread (`src/top50.py`) |
+| Gallery storage | Google Drive, through a service account |
 
-## Website
+## Running locally
 
-Create your own posters at [album.hxr.life](https://album.hxr.life/). Type an artist and album name to get started -- suggestions autofill as you type. Pasting a Spotify album URL into the album field will always work.
-
-### Surprise Me
-
-Not sure where to start? The **Surprise Me** button on the homepage generates a poster from a random album.
-
-
-### Community Gallery
-
-Browse hundreds of community-submitted and generated posters on the [Mosaic](https://album.hxr.life/mosaic) page.
-
----
-
-## Local Development
-
-### Requirements
-
-- **[uv](https://docs.astral.sh/uv/getting-started/installation/)** — Python toolchain and package manager
-- A Spotify Developer application with a Client ID and Client Secret
-
-### Setup
-
-1. Clone the repository.
-
-2. Install uv if you don't have it:
-
-   ```bash
-   # macOS / Linux
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-
-   # Windows
-   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-
-   # or via Homebrew
-   brew install uv
-   ```
-
-3. Create a Spotify app at [developer.spotify.com](https://developer.spotify.com/) and note your Client ID and Client Secret.
-
-4. Copy `keys.env.example` to `keys.env` and fill in your credentials:
-
-   ```
-   SPOTIPY_CLIENT_ID='your_id'
-   SPOTIPY_CLIENT_SECRET='your_secret'
-   SPOTIPY_REDIRECT_URI='http://localhost:5000/callback' #Not needed unless you want login with spotify
-   FLASK_SECRET_KEY='any-random-secret'
-   ```
-
-5. Install dependencies (uv creates the virtual environment automatically):
-
-   ```bash
-   uv sync
-   ```
-
-### Running
-
-**Web app:**
+**Requirements:** [uv](https://docs.astral.sh/uv/) and a Spotify app from the
+[Spotify developer dashboard](https://developer.spotify.com/dashboard).
 
 ```bash
-uv run python app.py
+git clone https://github.com/H-Bombmxpwr/MusicPoster.git
+cd MusicPoster
+cp keys.env.example keys.env   # then add your Spotify credentials
+uv sync
+uv run python app.py           # http://localhost:5000
 ```
 
-**CLI** -- generate a poster without a server. Edit the artist and album variables in `local.py` then run:
+To render a single poster without the web app, edit the artist and album in `local.py`, then run:
 
 ```bash
 uv run python local.py
 ```
 
----
+### Configuration
 
-## Printing
+Settings are read from `keys.env` locally or from environment variables in production.
 
-Posters generated by this tool may contain copyrighted material. Printing and reselling them may have legal implications. Proceed at your own discretion.
+| Variable | Required | Purpose |
+|---|:---:|---|
+| `SPOTIPY_CLIENT_ID`, `SPOTIPY_CLIENT_SECRET` | yes | Spotify API credentials |
+| `FLASK_SECRET_KEY` | yes | Session signing |
+| `SPOTIPY_REDIRECT_URI` | | Only needed for "Sign in with Spotify" (personal top albums) |
+| `SITE_URL` | | Public base URL for canonical links, Open Graph tags and `sitemap.xml` |
+| `GOOGLE_SERVICE_ACCOUNT_BASE64`, `DRIVE_FOLDER_ID` | | Community gallery storage |
+| `TOP50_REFRESH_KEY` | | Requires `?key=` on `/top50-refresh` |
+| `TOP50_CHART_URL` | | Overrides the chart feed (defaults to the Apple Music US Top Albums feed) |
+| `PORT` | | Port for the dev server (default 5000) |
 
----
+> **Spotify sign-in:** Spotify keeps new apps in Development Mode, where only accounts added in the
+> developer dashboard can sign in. Everything else on the site uses app-level credentials and works
+> for everyone.
 
-## Acknowledgments
+### Deployment
 
-- **Noah Sprovieri** and **Katie Ulinski** for graphic design support.
-- **[Posterfy](https://github.com/avictormorais/posterfy)** by avictormorais for inspiring the Standard, Frame, Basic, and Full Cover poster styles.
-- Everyone who has submitted posters or contributed code to the project.
+The `Procfile` runs the app with Gunicorn (`web: gunicorn app:app`) and works on Heroku-style hosts.
+
+## Project layout
+
+```
+app.py                 Flask routes
+src/album.py           Spotify album and playlist loading
+src/helper.py          Poster rendering for every layout
+src/top50.py           Daily chart wall
+templates/             Jinja templates (home, editor, gallery, about)
+static/js/             Editor scripts (state, drag layout, history, cover picker, ...)
+static/css/            Stylesheets (editor.css holds the editor layout)
+```
+
+## A note on printing
+
+Posters include album artwork and other material owned by the artists and labels. They're meant for
+personal use. Check the rights before you sell prints.
+
+## Credits
+
+- Graphic design by Noah Sprovieri and Katie Ulinski.
+- The Standard, Frame, Basic and Full Cover layouts are adapted from [Posterfy](https://github.com/avictormorais/posterfy) by avictormorais.
+- HD cover search by [covers.musichoarders.xyz](https://covers.musichoarders.xyz).
+- Thanks to everyone who has submitted posters or code.
+
+Built by [Hunter](https://hxr.life).

@@ -3,311 +3,327 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Poster | Album Poster</title>
+    <title>{% if found %}{{ album_name }} by {{ artist_name }} | {% endif %}Album Poster</title>
+    {% if is_permalink and found %}
+    {% set seo_title = album_name ~ " by " ~ artist_name ~ " | Album Poster" %}
+    {% set seo_description = "A printable poster for " ~ album_name ~ " by " ~ artist_name ~ ", with the cover art, tracklist and release date. Customize the colors and layout, then download it." %}
+    {% set seo_type = "article" %}
+    {% if cover_url %}{% set seo_image = cover_url %}{% endif %}
+    {% else %}
+    {% set seo_noindex = true %}
+    {% endif %}
+    {% include "partials/seo.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/poster.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/colorpicker.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/download-modal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/layout-tools.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='images/icon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 
-<body>
-    <!-- Back Button -->
-    <a href="{{ url_for('home') }}" class="back-to-home">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
-        </svg>
-        <span>Back</span>
-    </a>
-
-    <!-- Header -->
-    <a href="{{ url_for('home') }}">
-        <h1 class="title">Album Poster</h1>
-    </a>
-
-    <!-- Main Content -->
-    <div class="content-container">
-        <!-- Poster Column (poster + submit) -->
-        <div class="poster-column">
-        <!-- Poster Display -->
-        <div class="poster-container">
+<body class="editor-page">
+    <!-- Top bar -->
+    <header class="editor-topbar">
+        <div class="topbar-left">
+            <a href="{{ url_for('home') }}" class="topbar-back" title="Back to search">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                </svg>
+            </a>
+            <a href="{{ url_for('home') }}" class="topbar-brand">Album Poster</a>
             {% if found %}
-            <img src="{{ img_data }}" id="poster-img" alt="{{ album_name }} by {{ artist_name }}">
-            <!-- Poster loading overlay -->
-            <div class="poster-loading" id="poster-loading">
-                <div class="mini-spinner"></div>
+            <span class="topbar-divider"></span>
+            <div class="topbar-meta">
+                <span class="topbar-album">{{ album_name }}</span>
+                <span class="topbar-artist">{{ artist_name }}</span>
             </div>
-            {% else %}
-            <h3 class="error">Album not found. Please check your spelling and try again. If you get a repeated error trying getting the link to the album from Spotify and putting it in the second box.</h3>
             {% endif %}
         </div>
-
         {% if found %}
-        <!-- Layout tools: move elements around on the poster -->
-        <div class="layout-controls">
-            <button type="button" id="move-elements-btn" class="layout-btn" onclick="DragLayout.toggle()" title="Drag poster elements to reposition them">
+        <div class="topbar-actions">
+            <button type="button" id="undo-btn" class="icon-btn" onclick="PosterHistory.undo()" disabled title="Undo (Ctrl/⌘+Z)">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/>
+                    <path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
                 </svg>
-                Move Elements
             </button>
-            <button type="button" id="reset-layout-btn" class="layout-btn" style="display:none;" onclick="DragLayout.reset()" title="Reset all elements to their original positions">
+            <button type="button" id="share-link-btn" class="share-link-btn topbar-btn" onclick="copyShareLink()" title="Copy a link that recreates this poster">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                    <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
                 </svg>
-                Reset Layout
+                <span id="share-link-text">Share</span>
             </button>
-        </div>
-
-        <!-- Choose Different Style Button -->
-        <form method="POST" action="{{ url_for('choose_style') }}" class="change-style-form">
-            <input type="hidden" name="artist" value="{{ artist_name }}">
-            <input type="hidden" name="album" value="{{ album_name }}">
-            <input type="hidden" name="album_id" value="{{ album_id }}">
-            <input type="hidden" name="spotify_type" value="{{ spotify_type|default('album') }}">
-            <button type="submit" class="change-style-btn">
-                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor">
-                    <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+            <a href="#" id="download-link" download="{{ album_name.replace(' ', '_') }}.png" class="topbar-btn" title="Download the current preview">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
                 </svg>
-                Choose Different Style
+                <span>Quick save</span>
+            </a>
+            <button type="button" class="topbar-btn primary" onclick="openDownloadModal()" title="Choose resolution and format">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                </svg>
+                <span>Export</span>
             </button>
-        </form>
-
-        <!-- Submission Section -->
-        <div class="submission-section">
-            <h3>Share Your Creation</h3>
-            <p>Love your design? Submit it for a chance to be featured in our community gallery!</p>
-            <form id="submit-poster-form">
-                <input type="hidden" name="img_data" id="img_data" value="{{ img_data }}">
-                <input type="hidden" name="artist_name" value="{{ artist_name }}">
-                <input type="hidden" name="album_name" value="{{ album_name }}">
-                <button type="button" id="submit-button" onclick="submitPoster()">Submit for Review</button>
-            </form>
-            <div id="success-message" class="success-message" style="display: none;"></div>
         </div>
         {% endif %}
-        </div>
+    </header>
+
+    <main class="editor-layout">
+        <!-- Stage: the poster and on-canvas tools -->
+        <section class="editor-stage">
+            {% if found %}
+            <div class="stage-canvas">
+                <div class="poster-container">
+                    <img src="{{ img_data }}" id="poster-img" alt="{{ album_name }} by {{ artist_name }}" draggable="false">
+                    <div class="poster-loading" id="poster-loading">
+                        <div class="mini-spinner"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stage-toolbar">
+                <span class="stage-hint">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13.64 21.97a.99.99 0 0 1-1.33-.47l-2.18-4.74-2.51 2.02c-.17.14-.38.22-.62.22a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1c.24 0 .47.09.64.23l.01-.01 11.49 9.64a1.001 1.001 0 0 1-.44 1.75l-3.16.62 2.2 4.73c.26.5.02 1.09-.48 1.32l-3.62 1.69z"/></svg>
+                    Click anything on the poster to edit it · drag to move · arrow keys to nudge
+                </span>
+                <div class="stage-tools">
+                    <button type="button" id="move-elements-btn" class="layout-btn" onclick="DragLayout.toggle()" title="Always show element outlines">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 5v4h2V5h4V3H5c-1.1 0-2 .9-2 2zm2 10H3v4c0 1.1.9 2 2 2h4v-2H5v-4zm14 4h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5c0-1.1-.9-2-2-2z"/>
+                        </svg>
+                        Outlines
+                    </button>
+                    <button type="button" id="reset-layout-btn" class="layout-btn" onclick="DragLayout.reset()" title="Put every element back where it started">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                        Reset layout
+                    </button>
+                    <form method="POST" action="{{ url_for('choose_style') }}" class="change-style-form">
+                        <input type="hidden" name="artist" value="{{ artist_name }}">
+                        <input type="hidden" name="album" value="{{ album_name }}">
+                        <input type="hidden" name="album_id" value="{{ album_id }}">
+                        <input type="hidden" name="spotify_type" value="{{ spotify_type|default('album') }}">
+                        <button type="submit" class="layout-btn" title="Pick a different poster template">
+                            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/>
+                            </svg>
+                            Change style
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="error">
+                <h3>Album not found</h3>
+                <p>Check the spelling and try again. If it keeps failing, copy the album's link from Spotify and paste it into the second box.</p>
+                <a href="{{ url_for('home') }}" class="topbar-btn primary">Back to search</a>
+            </div>
+            {% endif %}
+        </section>
 
         {% if found %}
-        <!-- Controls Panel -->
-        <div class="controls">
-            <!-- Text Edit Section -->
-            <div class="text-edit-section">
-                <h3 class="section-title">Edit Text</h3>
-                
-                <!-- Artist Name -->
-                <div class="edit-field">
-                    <label for="edit-artist">Artist Name</label>
-                    <input type="text" id="edit-artist" value="{{ artist_name }}" placeholder="Artist name...">
+        <!-- Inspector -->
+        <aside class="inspector">
+            <details class="panel text-edit-section" data-panel="text" open>
+                <summary class="panel-head">
+                    <span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M5 4v3h5.5v12h3V7H19V4z"/></svg></span>
+                    <span class="panel-title">Text</span>
+                    <svg class="panel-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                </summary>
+                <div class="panel-body">
+                    <div class="edit-field">
+                        <label for="edit-artist">Artist</label>
+                        <input type="text" id="edit-artist" value="{{ artist_name }}" placeholder="Artist name...">
+                    </div>
+                    <div class="edit-field">
+                        <label for="edit-album">Album</label>
+                        <input type="text" id="edit-album" value="{{ album_name }}" placeholder="Album name...">
+                    </div>
+                    <div class="field-row">
+                        <div class="edit-field">
+                            <label for="edit-date">Release date</label>
+                            <input type="text" id="edit-date" value="{{ release_date }}" placeholder="January 15, 2024">
+                        </div>
+                    </div>
+                    <div class="edit-field">
+                        <label for="edit-label">Label line</label>
+                        <input type="text" id="edit-label" value="Released by {{ label.split(',')[0] }}" placeholder="Released by Atlantic Records">
+                    </div>
+                    <button class="apply-changes-btn" onclick="applyCustomChanges()">Apply text changes</button>
+                    <p class="panel-note">Press Enter in any field to apply.</p>
                 </div>
+            </details>
 
-                <!-- Album Name -->
-                <div class="edit-field">
-                    <label for="edit-album">Album Name</label>
-                    <input type="text" id="edit-album" value="{{ album_name }}" placeholder="Album name...">
-                </div>
-
-                <!-- Release Date -->
-                <div class="edit-field">
-                    <label for="edit-date">Release Date</label>
-                    <input type="text" id="edit-date" value="{{ release_date }}" placeholder="e.g., January 15, 2024">
-                </div>
-
-                <!-- Record Label -->
-                <div class="edit-field">
-                    <label for="edit-label">Record Label</label>
-                    <input type="text" id="edit-label" value="Released by {{ label.split(',')[0] }}" placeholder="e.g., Released by Atlantic Records">
-                </div>
-
-                <!-- Album Cover Section -->
-                <div class="album-cover-section">
-                    <label>Album Cover</label>
+            <details class="panel" data-panel="cover">
+                <summary class="panel-head">
+                    <span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg></span>
+                    <span class="panel-title">Cover art</span>
+                    <svg class="panel-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                </summary>
+                <div class="panel-body album-cover-section">
                     <div class="cover-controls">
                         <button type="button" class="hires-cover-btn" title="Search for high-resolution covers">
                             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
                             </svg>
-                            Find HD Cover
+                            Find HD cover
                         </button>
                         <button type="button" class="custom-cover-btn" onclick="toggleCoverInput()" title="Use custom cover URL">
                             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                                <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
                             </svg>
-                            Custom URL
+                            Image URL
                         </button>
                     </div>
                     <div class="custom-cover-input" id="custom-cover-input" style="display: none;">
-                        <input type="text" id="edit-cover-url" placeholder="Paste image URL here..." />
-                        <small>Paste a direct link to a high-resolution album cover image</small>
+                        <input type="text" id="edit-cover-url" placeholder="Paste image URL, then press Enter" />
+                        <small>A direct link to a high-resolution square image works best.</small>
                     </div>
+                    <p class="cover-credit">HD search by <a href="https://covers.musichoarders.xyz" target="_blank" rel="noopener">covers.musichoarders.xyz</a></p>
                 </div>
+            </details>
 
-                <!-- Track List Editor Toggle -->
-                <button class="track-edit-toggle" onclick="toggleTrackEditor()">
-                    <span id="track-toggle-text">Edit Tracklist</span>
-                    <svg id="track-toggle-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                        <path d="M4 6l4 4 4-4z"/>
-                    </svg>
-                </button>
-
-                <!-- Collapsible Track Editor -->
-                <div class="track-editor" id="track-editor">
-                    <div class="track-editor-content" id="track-list">
-                        <!-- Tracks will be dynamically populated here -->
+            <details class="panel" data-panel="tracks">
+                <summary class="panel-head">
+                    <span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg></span>
+                    <span class="panel-title">Tracklist</span>
+                    <span class="panel-count">{{ num_tracks|default(0) }}</span>
+                    <svg class="panel-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                </summary>
+                <div class="panel-body">
+                    <!-- kept for edit-text.js; the panel itself is the toggle now -->
+                    <button class="track-edit-toggle" onclick="toggleTrackEditor()" hidden>
+                        <span id="track-toggle-text">Edit Tracklist</span>
+                        <svg id="track-toggle-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 6l4 4 4-4z"/></svg>
+                    </button>
+                    <div class="track-editor" id="track-editor">
+                        <div class="track-editor-content" id="track-list"></div>
                     </div>
+                    <button class="apply-changes-btn secondary" onclick="applyCustomChanges()">Apply tracklist</button>
                 </div>
+            </details>
 
-                <!-- Apply Changes Button -->
-                <button class="apply-changes-btn" onclick="applyCustomChanges()">
-                    Apply Changes
-                </button>
-            </div>
-
-            <!-- Color Controls -->
-            <div class="color-controls">
-                <h3 class="section-title">Colors</h3>
-                
-                <!-- Background Color -->
-                <div class="color-picker-container">
-                    <div>Background Color</div>
-                    <div id="backgroundColors">
-                        {% for color in background_colors %}
-                        <div class="color-square"
-                             onclick="updatePosterColor('{{ color }}', true, false)"
-                             style="background-color: {{ color }};"
-                             title="Set background to {{ color }}"></div>
-                        {% endfor %}
-                        <div class="custom-color-trigger"
-                             onclick="openBackgroundColorPicker()"
-                             title="Custom color"></div>
-                        <div class="eyedropper-trigger"
-                             onclick="activateEyedropper('background')"
-                             title="Pick color from poster">
-                            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M20.71 5.63l-2.34-2.34a1 1 0 00-1.41 0l-3.12 3.12-1.41-1.41-1.42 1.42 1.42 1.41-9.19 9.19a1 1 0 000 1.41l2.34 2.34a1 1 0 001.41 0l9.19-9.19 1.41 1.42 1.42-1.42-1.41-1.41 3.12-3.12a1 1 0 000-1.42z"/>
-                            </svg>
+            <details class="panel color-controls" data-panel="colors" open>
+                <summary class="panel-head">
+                    <span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></span>
+                    <span class="panel-title">Colors</span>
+                    <svg class="panel-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                </summary>
+                <div class="panel-body">
+                    <div class="color-picker-container">
+                        <div class="field-label">Background</div>
+                        <div id="backgroundColors">
+                            {% for color in background_colors %}
+                            <div class="color-square"
+                                 onclick="updatePosterColor('{{ color }}', true, false)"
+                                 style="background-color: {{ color }};"
+                                 title="Set background to {{ color }}"></div>
+                            {% endfor %}
+                            <div class="custom-color-trigger" onclick="openBackgroundColorPicker()" title="Custom color"></div>
+                            <div class="eyedropper-trigger" onclick="activateEyedropper('background')" title="Pick color from poster">
+                                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M20.71 5.63l-2.34-2.34a1 1 0 00-1.41 0l-3.12 3.12-1.41-1.41-1.42 1.42 1.42 1.41-9.19 9.19a1 1 0 000 1.41l2.34 2.34a1 1 0 001.41 0l9.19-9.19 1.41 1.42 1.42-1.42-1.41-1.41 3.12-3.12a1 1 0 000-1.42z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="color-picker-container">
+                        <div class="field-label">Text</div>
+                        <div id="textColors">
+                            {% for color in text_colors %}
+                            <div class="color-square"
+                                 onclick="updatePosterColor('{{ color }}', false, true)"
+                                 style="background-color: {{ color }};"
+                                 title="Set text to {{ color }}"></div>
+                            {% endfor %}
+                            <div class="custom-color-trigger" onclick="openTextColorPicker()" title="Custom color"></div>
+                            <div class="eyedropper-trigger" onclick="activateEyedropper('text')" title="Pick color from poster">
+                                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M20.71 5.63l-2.34-2.34a1 1 0 00-1.41 0l-3.12 3.12-1.41-1.41-1.42 1.42 1.42 1.41-9.19 9.19a1 1 0 000 1.41l2.34 2.34a1 1 0 001.41 0l9.19-9.19 1.41 1.42 1.42-1.42-1.41-1.41 3.12-3.12a1 1 0 000-1.42z"/>
+                                </svg>
+                            </div>
                         </div>
                     </div>
                 </div>
+            </details>
 
-                <!-- Text Color -->
-                <div class="color-picker-container">
-                    <div>Text Color</div>
-                    <div id="textColors">
-                        {% for color in text_colors %}
-                        <div class="color-square"
-                             onclick="updatePosterColor('{{ color }}', false, true)"
-                             style="background-color: {{ color }};"
-                             title="Set text to {{ color }}"></div>
-                        {% endfor %}
-                        <div class="custom-color-trigger"
-                             onclick="openTextColorPicker()"
-                             title="Custom color"></div>
-                        <div class="eyedropper-trigger"
-                             onclick="activateEyedropper('text')"
-                             title="Pick color from poster">
-                            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M20.71 5.63l-2.34-2.34a1 1 0 00-1.41 0l-3.12 3.12-1.41-1.41-1.42 1.42 1.42 1.41-9.19 9.19a1 1 0 000 1.41l2.34 2.34a1 1 0 001.41 0l9.19-9.19 1.41 1.42 1.42-1.42-1.41-1.41 3.12-3.12a1 1 0 000-1.42z"/>
-                            </svg>
+            <details class="panel tracklist-controls" data-panel="format">
+                <summary class="panel-head">
+                    <span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M9.93 13.5h4.14L12 7.98zM20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-4.05 16.5l-1.14-3H9.17l-1.12 3H5.96l5.11-13h1.86l5.11 13h-2.09z"/></svg></span>
+                    <span class="panel-title">Format</span>
+                    <svg class="panel-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                </summary>
+                <div class="panel-body">
+                    <div class="select-grid">
+                        <div class="style-select-row">
+                            <label for="poster-font">Font</label>
+                            <select id="poster-font" onchange="updatePosterColor(null, false, false)">
+                                {% for key, choice in font_choices.items() %}
+                                <option value="{{ key }}" {% if key == poster_font %}selected{% endif %}>{{ choice.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="style-select-row">
+                            <label for="poster-texture">Finish</label>
+                            <select id="poster-texture" onchange="updatePosterColor(null, false, false)">
+                                {% for tex in textures %}
+                                <option value="{{ tex }}" {% if tex == poster_texture %}selected{% endif %}>{{ tex|capitalize }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="style-select-row">
+                            <label for="poster-aspect">Shape</label>
+                            <select id="poster-aspect" onchange="updatePosterColor(null, false, false)">
+                                {% for key, preset in aspect_presets.items() %}
+                                <option value="{{ key }}" {% if key == poster_aspect %}selected{% endif %}>{{ preset.label }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
                     </div>
+                    <label class="switch-row" for="show-code">
+                        <span>Spotify code</span>
+                        <input type="checkbox" id="show-code" {% if poster_show_code %}checked{% endif %} onchange="updatePosterColor(null, false, false)">
+                    </label>
+                    <label class="switch-row" for="tabulated">
+                        <span>Tabulated numbers</span>
+                        <input type="checkbox" id="tabulated" checked onchange="updatePosterColor(null, false, false)">
+                    </label>
+                    <label class="switch-row" for="dotted">
+                        <span>Dotted numbers</span>
+                        <input type="checkbox" id="dotted" onchange="updatePosterColor(null, false, false)">
+                    </label>
                 </div>
+            </details>
+
+            <details class="panel history-controls" data-panel="history">
+                <summary class="panel-head">
+                    <span class="panel-icon"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg></span>
+                    <span class="panel-title">History</span>
+                    <svg class="panel-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+                </summary>
+                <div class="panel-body">
+                    <div id="history-list" class="history-list"></div>
+                </div>
+            </details>
+
+            <!-- Community submission -->
+            <div class="submission-section">
+                <h3>Share it with the gallery</h3>
+                <p>Proud of this one? Submit it for a chance to be featured.</p>
+                <form id="submit-poster-form">
+                    <input type="hidden" name="img_data" id="img_data" value="{{ img_data }}">
+                    <input type="hidden" name="artist_name" value="{{ artist_name }}">
+                    <input type="hidden" name="album_name" value="{{ album_name }}">
+                    <button type="button" id="submit-button" onclick="submitPoster()">Submit for review</button>
+                </form>
+                <div id="success-message" class="success-message" style="display: none;"></div>
             </div>
-
-            <!-- Tracklist Options -->
-            <div class="tracklist-controls">
-                <h3 class="section-title">Format</h3>
-
-                <!-- Font -->
-                <div class="style-select-row">
-                    <label for="poster-font">Font</label>
-                    <select id="poster-font" onchange="updatePosterColor(null, false, false)">
-                        {% for key, choice in font_choices.items() %}
-                        <option value="{{ key }}" {% if key == poster_font %}selected{% endif %}>{{ choice.label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <!-- Texture -->
-                <div class="style-select-row">
-                    <label for="poster-texture">Finish</label>
-                    <select id="poster-texture" onchange="updatePosterColor(null, false, false)">
-                        {% for tex in textures %}
-                        <option value="{{ tex }}" {% if tex == poster_texture %}selected{% endif %}>{{ tex|capitalize }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <!-- Aspect ratio -->
-                <div class="style-select-row">
-                    <label for="poster-aspect">Shape</label>
-                    <select id="poster-aspect" onchange="updatePosterColor(null, false, false)">
-                        {% for key, preset in aspect_presets.items() %}
-                        <option value="{{ key }}" {% if key == poster_aspect %}selected{% endif %}>{{ preset.label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="tabulated-container">
-                    <input type="checkbox"
-                           id="tabulated"
-                           checked
-                           onchange="updatePosterColor(null, false, false)">
-                    <label for="tabulated">Tabulated Numbers</label>
-                </div>
-                <div class="dotted-container">
-                    <input type="checkbox" 
-                           id="dotted" 
-                           onchange="updatePosterColor(null, false, false)">
-                    <label for="dotted">Dotted Numbers</label>
-                </div>
-            </div>
-
-            <!-- Download Section -->
-            <div class="download-section">
-                <!-- Quick Download (uses current preview) -->
-                <a href="#" id="download-link" download="{{ album_name.replace(' ', '_') }}.png" class="quick-download-btn">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
-                    </svg>
-                    Quick Download
-                </a>
-                
-                <!-- Download Options Button -->
-                <button type="button" class="download-options-btn" onclick="openDownloadModal()">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
-                    </svg>
-                    Download Options
-                </button>
-
-                <!-- Copy Share Link -->
-                <button type="button" id="share-link-btn" class="share-link-btn" onclick="copyShareLink()">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
-                    </svg>
-                    <span id="share-link-text">Copy Share Link</span>
-                </button>
-            </div>
-
-            <!-- Edit History -->
-            <div class="history-controls">
-                <h3 class="section-title">History</h3>
-                <button type="button" id="undo-btn" class="layout-btn" onclick="PosterHistory.undo()" disabled title="Undo last change (Ctrl+Z)">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
-                    </svg>
-                    Undo <kbd>Ctrl+Z</kbd>
-                </button>
-                <div id="history-list" class="history-list"></div>
-            </div>
-        </div>
+        </aside>
         {% endif %}
-    </div>
+    </main>
 
     <!-- Hidden State -->
     <input type="hidden" id="current-artist" value="{{ artist_name }}">
@@ -335,12 +351,8 @@
         {{ element_boxes|tojson|safe }}
     </script>
 
-    <!-- Footer Gradient -->
-    <div id="grad1"></div>
-
-    <!-- Footer -->
-    <footer>
-        <a href="{{ url_for('home') }}">Create Another</a>
+    <footer class="editor-footer">
+        <a href="{{ url_for('home') }}">Create another</a>
         <a href="{{ url_for('about') }}">About</a>
     </footer>
 
@@ -404,6 +416,9 @@
                 bg: PosterState.backgroundColor.replace('#', ''),
                 text: PosterState.textColor.replace('#', '')
             });
+            if (!PosterState.showCode) {
+                params.set('show_code', '0');
+            }
             if (PosterState.spotifyType === 'playlist') {
                 params.set('type', 'playlist');
             }
@@ -413,10 +428,10 @@
                 const btn = document.getElementById('share-link-btn');
                 const label = document.getElementById('share-link-text');
                 btn.classList.add('copied');
-                label.textContent = 'Link Copied!';
+                label.textContent = 'Copied!';
                 setTimeout(() => {
                     btn.classList.remove('copied');
-                    label.textContent = 'Copy Share Link';
+                    label.textContent = 'Share';
                 }, 2000);
             };
 

@@ -3,12 +3,13 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Today's Top Albums | Album Poster</title>
+    <title>Today's Top Albums as Posters | Album Poster</title>
+    {% set seo_title = "Today's Top Albums as Posters | Album Poster" %}
+    {% set seo_description = "The day's most-played albums in the US, each turned into a poster. Pick one to customize its colors, layout and tracklist, then download it." %}
+    {% include "partials/seo.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/top_albums.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='images/icon.png') }}">
 </head>
 
 <body>
@@ -42,6 +43,7 @@
         <div class="gallery-card" style="cursor:pointer;"
              onclick="document.getElementById('form-{{ loop.index0 }}').submit();">
             <div class="card-poster">
+                {% if item.rank %}<span class="card-rank">#{{ item.rank }}</span>{% endif %}
                 <img src="{{ url_for('static', filename='top50/' + item.file) }}"
                      alt="{{ item.name }} by {{ item.artist }}"
                      class="card-img" loading="lazy">
@@ -73,7 +75,7 @@
         <div class="gen-spinner"></div>
         <p class="gen-loading-title">Building today's poster wall...</p>
         <p class="gen-loading-counter" id="gen-counter">warming up</p>
-        <p class="top-albums-hint visible">This happens once, then the wall is cached for 5 days.</p>
+        <p class="top-albums-hint visible">This happens once, then the wall is cached and refreshed daily.</p>
     </div>
 
     <script>

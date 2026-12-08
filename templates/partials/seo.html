@@ -1,0 +1,69 @@
+{#
+  Shared head metadata. Set any of these before including:
+    seo_title, seo_description, seo_image (absolute URL), seo_type,
+    seo_noindex (true for private/transient pages), seo_jsonld (bool, home only)
+#}
+{%- set _title = seo_title|default('Album Poster: make a poster from any Spotify album') -%}
+{%- set _desc = seo_description|default('Free album poster maker. Search any album or playlist on Spotify and get a printable poster with cover art, tracklist, release date and matching colors. Customize the layout, then download in high resolution.') -%}
+{%- set _image = seo_image|default(site_url ~ url_for('static', filename='images/og-image.jpg')) -%}
+{%- set _canonical = site_url ~ request.path -%}
+<meta name="description" content="{{ _desc }}">
+{% if seo_noindex %}<meta name="robots" content="noindex, follow">
+{% else %}<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="{{ _canonical }}">
+{% endif -%}
+<meta name="theme-color" content="#0b0b10">
+<meta name="application-name" content="Album Poster">
+<meta name="apple-mobile-web-app-title" content="Album Poster">
+<meta name="author" content="Hunter">
+<link rel="icon" href="{{ url_for('static', filename='images/icon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
+
+<meta property="og:site_name" content="Album Poster">
+<meta property="og:type" content="{{ seo_type|default('website') }}">
+<meta property="og:title" content="{{ _title }}">
+<meta property="og:description" content="{{ _desc }}">
+<meta property="og:url" content="{{ _canonical }}">
+<meta property="og:image" content="{{ _image }}">
+<meta property="og:image:alt" content="{{ _title }}">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ _title }}">
+<meta name="twitter:description" content="{{ _desc }}">
+<meta name="twitter:image" content="{{ _image }}">
+{% if seo_jsonld %}
+<script type="application/ld+json">
+{{ {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "WebSite",
+            "name": "Album Poster",
+            "url": site_url ~ "/",
+            "description": _desc
+        },
+        {
+            "@type": "WebApplication",
+            "name": "Album Poster",
+            "url": site_url ~ "/",
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "Requires JavaScript",
+            "description": _desc,
+            "image": _image,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+            "featureList": [
+                "Album poster from any Spotify album or playlist",
+                "Color palette extracted from the cover art",
+                "Multiple poster layouts, fonts and finishes",
+                "Drag-and-drop layout editing",
+                "High-resolution download for printing"
+            ],
+            "author": {"@type": "Person", "name": "Hunter", "url": "https://hxr.life"},
+            "isAccessibleForFree": true,
+            "sameAs": ["https://github.com/H-Bombmxpwr/MusicPoster"]
+        }
+    ]
+}|tojson }}
+</script>
+{% endif %}

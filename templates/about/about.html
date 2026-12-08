@@ -3,114 +3,83 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About | Album Poster</title>
-    <link rel="stylesheet" href="static/css/about.css">
-    <link rel="icon" href="static/images/icon.png">
+    {% set seo_title = "About Album Poster" %}
+    {% set seo_description = "Album Poster turns any album or playlist on Spotify into a printable poster with its cover art, tracklist, release date and a color palette pulled from the artwork. Free and open source." %}
+    {% include "partials/seo.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 
 <body>
-    <!-- Header -->
-    <a href="{{ url_for('home') }}">
-        <h1 class="title">Album Poster</h1>
-    </a>
+    <header class="about-header">
+        <a href="{{ url_for('home') }}" class="about-brand">Album Poster</a>
+        <nav>
+            <a href="{{ url_for('home') }}">Make a poster</a>
+            <a href="{{ url_for('mosaic') }}">Gallery</a>
+            <a href="https://github.com/H-Bombmxpwr/MusicPoster" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+    </header>
 
-    <!-- Content Container -->
-    <div class="container">
-        <!-- Intro Section -->
-        <section class="intro">
-            <h2>What is Album Poster?</h2>
-            <p>
-                Album Poster is an open-source tool that transforms your favorite music into stunning visual art. 
-                Using Spotify's Web API, it automatically generates beautiful, print-ready posters featuring 
-                album artwork, tracklists, and perfectly harmonized colors.
-            </p>
-            <p>
-                Whether you're decorating your space, creating gifts for music lovers, or just exploring 
-                creative design, Album Poster makes it effortless to celebrate the albums that matter to you.
-            </p>
-        </section>
+    <main class="about">
+        <h1>About</h1>
 
-        <!-- Features Section -->
-        <section class="features">
-            <h2>Key Features</h2>
+        <p class="lede">
+            Album Poster makes a printable poster from any album or playlist on Spotify:
+            the cover art, the tracklist, the release date and label, and a color palette
+            taken from the artwork.
+        </p>
+
+        <section>
+            <h2>What it does</h2>
             <ul>
-                <li>Automatically generate posters using high-quality Spotify album art</li>
-                <li>Customize background and text colors to match your style</li>
-                <li>Smart color extraction analyzes artwork for perfect harmonies</li>
-                <li>Search by artist, album name, or paste a Spotify URL directly</li>
-                <li>Full tracklist display with optional formatting styles</li>
-                <li>Surprise Me feature generates random posters from trending albums</li>
-                <li>Download high-resolution PNGs ready for printing or sharing</li>
-                <li>Fully responsive design works beautifully on any device</li>
+                <li>Search by artist and album, or paste a Spotify album or playlist link.</li>
+                <li>Pick from several layouts, then change the colors, font, finish and shape.</li>
+                <li>Click anything on the poster to edit it, or drag it to move it.</li>
+                <li>Swap in a higher-resolution cover, rename or hide tracks, and undo any change.</li>
+                <li>Download a print-ready file or copy a link that recreates the poster.</li>
+                <li>Browse a wall of posters for today's top albums.</li>
             </ul>
         </section>
 
-        <!-- How It Works -->
-        <section class="how-it-works">
-            <h2>How It Works</h2>
+        <section>
+            <h2>How it works</h2>
             <p>
-                When you search for an album, Album Poster connects to Spotify's API to fetch comprehensive 
-                album data including high-resolution artwork, complete tracklists, artist information, and 
-                release details.
-            </p>
-            <p>
-                The tool then analyzes the album cover using advanced color extraction algorithms to identify 
-                dominant colors. These colors are presented as suggestions, ensuring your poster maintains 
-                visual harmony with the original artwork while giving you full creative control.
-            </p>
-            <p>
-                Posters are rendered dynamically using Python's Pillow library, which enables precise 
-                typography, layout composition, and high-quality image output. The result is a 
-                professional-grade poster you can download instantly.
+                Album details come from the Spotify Web API. The suggested colors come from reducing
+                the cover art to its most common colors, and the poster is drawn on the server in Python with Pillow.
+                The top albums wall uses Apple Music's public Top Albums chart, matched back to Spotify.
             </p>
         </section>
 
-        <!-- Acknowledgments Section -->
-        <section class="acknowledgments">
-            <h2>Acknowledgments</h2>
+        <section>
+            <h2>Credits</h2>
             <p>
-                Special thanks to <strong>Noah Sprovieri</strong> and <strong>Katie Ulinski</strong> for graphic design.
-            </p>
-            <p>
-                Additional poster styles (Standard, Frame, Basic, Full Cover) inspired by
-                <a href="https://github.com/avictormorais/posterfy" target="_blank" rel="noopener">Posterfy</a>
-                by <strong>avictormorais</strong>.
-            </p>
-            <p>
-                Heartfelt appreciation to everyone who has submitted custom posters to the project. Your
-                contributions make the <a href="{{ url_for('mosaic') }}">community gallery</a> awesome.
+                Graphic design by Noah Sprovieri and Katie Ulinski. The Standard, Frame, Basic and Full Cover
+                layouts are adapted from <a href="https://github.com/avictormorais/posterfy" target="_blank" rel="noopener">Posterfy</a>
+                by avictormorais. HD cover search is provided by
+                <a href="https://covers.musichoarders.xyz" target="_blank" rel="noopener">covers.musichoarders.xyz</a>.
+                Thanks to everyone who has sent in posters for the <a href="{{ url_for('mosaic') }}">gallery</a>.
             </p>
         </section>
 
-        <!-- Open Source Section -->
-        <section class="open-source">
-            <h2>Open Source</h2>
+        <section>
+            <h2>Source</h2>
             <p>
-                Everything is completely open source and available for anyone to explore, learn from, 
-                or contribute to.
+                The code is open source on
+                <a href="https://github.com/H-Bombmxpwr/MusicPoster" target="_blank" rel="noopener">GitHub</a>.
+                Issues and pull requests are welcome.
             </p>
-            <a href="https://github.com/H-Bombmxpwr/MusicPoster" target="_blank" rel="noopener">
-                View on GitHub →
-            </a>
         </section>
-    </div>
+    </main>
 
-    <!-- Footer Gradient -->
-    <div id="grad1"></div>
-
-    <!-- Footer -->
-    <footer>
-        <p>
-            Created by <a href="https://home.hxr.life/" target="_blank" rel="noopener">Hunter</a>
-        </p>
-        <p>
-            Powered by the Spotify Web API and Python
-        </p>
-        <a href="{{ url_for('home') }}" class="back-button">Back to Home</a>
+    <footer class="about-footer">
+        <span>Made by <a href="https://hxr.life" target="_blank" rel="noopener">Hunter</a></span>
+        <span class="sep">·</span>
+        <a href="https://hxr.life" target="_blank" rel="noopener">hxr.life</a>
+        <span class="sep">·</span>
+        <a href="https://github.com/H-Bombmxpwr/MusicPoster" target="_blank" rel="noopener">GitHub</a>
     </footer>
 </body>
 
