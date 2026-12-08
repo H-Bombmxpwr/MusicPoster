@@ -946,6 +946,14 @@
 
     .editor-page #poster-img { max-height: 75vh; }
 
+    /* Let the poster shrink to the stage width on narrow screens instead of
+       keeping its 75vh-derived width and overflowing sideways */
+    .editor-page .poster-container { flex-shrink: 1; min-width: 0; max-width: 100%; }
+
+    /* The poster's glow and edge popovers may poke past the screen edge;
+       clip them rather than letting the whole page scroll sideways */
+    .editor-page .editor-layout { overflow-x: clip; }
+
     .inspector {
         border-left: none;
         border-top: 1px solid var(--ed-line);

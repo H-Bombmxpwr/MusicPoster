@@ -35,9 +35,32 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 18px;
+    width: 100%;
     max-width: 1200px;
     margin: 40px auto 80px;
     padding: 0 24px;
+}
+
+/* Phones: the fixed Back link would sit on top of the title while
+   scrolling, so put it in the page flow; use two columns of posters */
+@media (max-width: 600px) {
+    .back-btn {
+        position: static;
+        align-self: flex-start;
+        margin: 16px 0 0 16px;
+    }
+
+    .header-container { padding-top: 12px; }
+
+    /* "Community" in the wide display font is wider than a phone */
+    .main-title { font-size: clamp(1.8rem, 9vw, 2.5rem); }
+
+    .community-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin: 24px auto 48px;
+        padding: 0 16px;
+    }
 }
 
 .community-card {

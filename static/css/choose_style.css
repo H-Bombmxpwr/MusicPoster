@@ -320,6 +320,17 @@ footer a:hover {
     }
 }
 
+/* Phones: the fixed Back pill covers the title, so put it in the page flow */
+@media (max-width: 600px) {
+    .back-btn {
+        position: static;
+        align-self: flex-start;
+        margin: 16px 0 0 16px;
+    }
+
+    .header-container { padding-top: 12px; }
+}
+
 @media (max-width: 480px) {
     .style-gallery {
         grid-template-columns: 1fr;

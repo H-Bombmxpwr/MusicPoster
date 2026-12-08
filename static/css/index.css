@@ -704,6 +704,12 @@ body.home-page {
     body.home-page { height: auto; min-height: 100dvh; overflow-y: auto; }
 }
 
+/* Phones: home-main already provides the side gutter, so keep the card
+   centred (the generic 600px rule's 15px side margins pushed it off-screen) */
+@media only screen and (max-width: 600px) {
+    .home-page .grid { margin: 0 auto; padding: 26px 20px; }
+}
+
 /* Poster columns */
 .poster-scroll-container.left { left: 20px; }
 .poster-scroll-container.right { right: 20px; }
