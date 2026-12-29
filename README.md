@@ -80,6 +80,36 @@ Settings are read from `keys.env` locally or from environment variables in produ
 ### Deployment
 
 The `Procfile` runs the app with Gunicorn (`web: gunicorn app:app`) and works on Heroku-style hosts.
+Install production dependencies with `uv sync --locked --no-dev` to use the reviewed versions in `uv.lock`.
+
+### Dependency security
+
+Security updates are recorded in `uv.lock`, with minimum versions in `pyproject.toml` to prevent
+resolving back to the affected releases. Dependabot checks the uv project daily for updates.
+
+To audit the locked dependencies for the current Python environment:
+
+```bash
+uv export --locked --no-dev --no-emit-project --output-file /tmp/musicposter-requirements.txt
+uv tool run --from pip-audit==2.10.1 pip-audit --requirement /tmp/musicposter-requirements.txt --disable-pip
+```
+
+As of December 28, 2026, all available package fixes have been applied. One advisory remains in
+Pillow 13.0.0: [CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+It affects integer division/modulo in `PIL.ImageMath`; no patched release is listed. The application
+does not import or call `ImageMath`. This advisory is **not suppressed**, so the audit currently exits
+nonzero for it. Upgrade Pillow again when a patched release is available, and reassess before adding
+any ImageMath-based processing. GitHub's alert count will update after the dependency changes are pushed
+and the repository is rescanned.
+
+Run the compatibility checks after upgrades:
+
+```bash
+uv run --locked python -m unittest discover -s tests -v
+```
+
+These exercise the Flask pages plus all five poster layouts, all three shapes, raster exports,
+textures and editable SVG export without using live Spotify or Google Drive credentials.
 
 ### Search indexing
 

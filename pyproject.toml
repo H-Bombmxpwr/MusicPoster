@@ -9,10 +9,24 @@ dependencies = [
     "google-auth-oauthlib>=1.2.1",
     "gunicorn>=25.1.0",
     "numpy>=1.24.1",
-    "pillow>=12.1.1",
+    "pillow>=13.0.0",
     "python-dotenv>=1.0.0",
     "redis>=5.2.1",
     "requests>=2.32.5",
     "scipy>=1.11.2",
     "spotipy>=2.25.1",
+]
+
+# Keep transitive dependencies at the security-reviewed versions or newer.
+# Use uv sync --locked in deployment so the audited lockfile is installed.
+[tool.uv]
+constraint-dependencies = [
+    "certifi>=2026.11.20",
+    "cryptography>=51.0.1",
+    "httplib2>=0.32.1",
+    "idna>=3.22",
+    "oauthlib>=4.0.1",
+    "pyasn1>=0.6.5",
+    "urllib3>=2.8.1",
+    "werkzeug>=3.1.9",
 ]

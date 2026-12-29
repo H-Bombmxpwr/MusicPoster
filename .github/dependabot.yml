@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 5
+    groups:
+      python-patch-and-minor:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
