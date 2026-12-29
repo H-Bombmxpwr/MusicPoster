@@ -129,7 +129,7 @@ a:hover {
 
 .about li + li { margin-top: 6px; }
 
-.about li::before {
+.about ul li::before {
     content: '';
     position: absolute;
     left: 2px;
@@ -138,6 +138,9 @@ a:hover {
     height: 1.5px;
     background: var(--accent);
 }
+
+.about ol { padding-left: 24px; }
+.about ol li { padding-left: 4px; }
 
 /* footer */
 

@@ -4,12 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Album Poster: Make a Poster from Any Spotify Album</title>
+    <title>Free Album Poster Maker for Spotify Albums &amp; Playlists</title>
     {% set seo_jsonld = true %}
     {% include "partials/seo.html" %}
-    <link rel="stylesheet" href="static/css/index.css">
-    <link rel="stylesheet" href="static/css/loading.css">
-    <link rel="stylesheet" href="static/css/autocomplete.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/loading.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/autocomplete.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
@@ -23,11 +23,13 @@
     <!-- Header -->
     <div class="header-container">
         <a href="{{ url_for('home') }}">
-            <h1 class="main-title">Album Poster</h1>
+            <h1 class="main-title">Album Poster Maker</h1>
         </a>
         <a href="https://developer.spotify.com/documentation/web-api" target="_blank" rel="noopener">
-            <h2 class="sub-title">Powered by Spotify API</h2>
+            <p class="sub-title">Powered by Spotify API</p>
         </a>
+        <p class="home-intro">Turn your favorite album into a custom music poster, free.
+            Add its cover art and tracklist, choose your colors and layout, then download a high-resolution file to print.</p>
     </div>
 
     <!-- Main Form -->
@@ -40,7 +42,7 @@
         <!-- Album Input -->
         <div class="two">
             <div class="label">
-                <label for="album">Search for an album</label>
+                <label for="album">Find your album or paste a Spotify link</label>
             </div>
             <div class="box">
                 <input type="text"
@@ -72,10 +74,30 @@
         </div>
         <p class="home-links-hint">A fresh wall of posters for today's top albums. Click one to make it yours.</p>
     </form>
+    <section class="home-guides" aria-labelledby="home-guides-title">
+        <h2 id="home-guides-title">Make a poster for the music you love</h2>
+        <p>Create album cover wall art with the songs, release date and colors that make the record yours.
+            Start with a <a href="{{ url_for('mosaic') }}">poster layout</a>, then edit the text and move elements into place.</p>
+        <div class="home-guide-grid">
+            <a class="home-guide-card" href="{{ url_for('playlist_poster') }}">
+                <h3>Make a Spotify playlist poster</h3>
+                <p>Turn a road-trip mix or a collection of favorite songs into a poster with its artwork and tracklist.</p>
+                <span>Create a playlist poster →</span>
+            </a>
+            <a class="home-guide-card" href="{{ url_for('poster_printing') }}">
+                <h3>Print your album poster</h3>
+                <p>Choose an export format and image size, check the crop, and prepare your design for a frame.</p>
+                <span>See the printing guide →</span>
+            </a>
+        </div>
+    </section>
     </main>
 
     <footer class="home-footer">
-        <a href="{{ url_for('about') }}">About this project</a>
+        <nav aria-label="More about Album Poster">
+            <a href="{{ url_for('about') }}">How to make an album poster</a>
+            <a href="{{ url_for('gallery') }}">Community gallery</a>
+        </nav>
     </footer>
 
     <!-- Scripts -->

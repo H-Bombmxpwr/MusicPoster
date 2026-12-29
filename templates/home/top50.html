@@ -40,8 +40,8 @@
     <!-- Cached poster wall -->
     <div class="poster-gallery" style="display:grid;">
         {% for item in manifest['items'] %}
-        <div class="gallery-card" style="cursor:pointer;"
-             onclick="document.getElementById('form-{{ loop.index0 }}').submit();">
+        <a class="gallery-card"
+           href="{{ url_for('share_poster', item_id=item.id, style=item.style, bg=item.background|replace('#', ''), text=item.text|replace('#', '')) }}">
             <div class="card-poster">
                 {% if item.rank %}<span class="card-rank">#{{ item.rank }}</span>{% endif %}
                 <img src="{{ url_for('static', filename='top50/' + item.file) }}"
@@ -56,16 +56,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ url_for('result') }}" class="card-form" id="form-{{ loop.index0 }}">
-                <input type="hidden" name="artist"       value="{{ item.artist }}">
-                <input type="hidden" name="album"        value="{{ item.name }}">
-                <input type="hidden" name="album_id"     value="{{ item.id }}">
-                <input type="hidden" name="background"   value="{{ item.background }}">
-                <input type="hidden" name="text"         value="{{ item.text }}">
-                <input type="hidden" name="style"        value="{{ item.style }}">
-                <input type="hidden" name="spotify_type" value="album">
-            </form>
-        </div>
+        </a>
         {% endfor %}
     </div>
 

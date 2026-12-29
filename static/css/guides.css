@@ -1,0 +1,68 @@
+.guide { padding-top: 36px; }
+.guide h2 {
+    font-size: 1.25rem;
+    letter-spacing: 0;
+    line-height: 1.35;
+    text-transform: none;
+    color: var(--text);
+}
+.guide .lede { margin-bottom: 24px; }
+.guide strong { color: var(--text); }
+.guide code { overflow-wrap: anywhere; font-size: 0.88em; }
+.guide-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+    font-size: 0.85rem;
+}
+.guide-form {
+    margin-bottom: 32px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #12121a;
+}
+.guide-form label { display: block; color: var(--text); margin-bottom: 12px; }
+.guide-form input[type="url"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 14px;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--text-faint);
+    border-radius: 8px;
+}
+.guide-form p { font-size: 0.9rem; margin-top: 12px; }
+.guide-cta {
+    display: inline-block;
+    margin: 20px 0 28px;
+    padding: 12px 20px;
+    font: inherit;
+    font-weight: 600;
+    color: #141018;
+    background: var(--accent);
+    border: 0;
+    border-radius: 8px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+.guide-cta:hover { color: #141018; background: #ff885d; }
+.guide-form .guide-cta { margin-bottom: 0; }
+.guide a:focus-visible, .guide button:focus-visible, .guide input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+.guide-table-wrap { overflow-x: auto; margin: 20px 0; }
+.guide table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.guide caption { text-align: left; margin-bottom: 12px; }
+.guide th, .guide td { padding: 12px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.guide th { color: var(--text); font-weight: 500; }
+@media (max-width: 520px) {
+    .guide-form { padding: 20px 16px; }
+    .guide-cta { width: 100%; }
+    .guide th, .guide td { padding: 10px 6px; }
+}

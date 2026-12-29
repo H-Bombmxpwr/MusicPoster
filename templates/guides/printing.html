@@ -1,0 +1,73 @@
+{% extends "guides/base.html" %}
+{% set seo_title = "How to Print an Album Poster: Sizes & Formats | Album Poster" %}
+{% set seo_description = "Prepare your custom album poster for printing. Compare PNG, JPG and SVG exports, check image resolution and print size, and avoid cropping your artwork or tracklist." %}
+{% set page_heading = "How to Print Your Album Poster" %}
+
+{% block content %}
+<p class="lede">Create the design, choose the right download, then check the print size.
+    These steps help keep the cover art, album title and tracklist looking clear in a frame.</p>
+<a class="guide-cta" href="{{ url_for('home') }}">Make an Album Poster</a>
+
+<section>
+    <h2>Choose PNG, JPG or SVG</h2>
+    <ul>
+        <li><strong>PNG:</strong> a lossless image. Use it when you want to preserve sharp text and color edges
+            and your printer accepts PNG files.</li>
+        <li><strong>JPG:</strong> a compressed image that usually produces a smaller file.
+            Use it when the print service requests JPEG.</li>
+        <li><strong>SVG:</strong> keeps supported text and layout elements editable as vectors.
+            The cover art is still an image, so scaling it up cannot recover missing detail.
+            Confirm that your design software or print service accepts SVG.</li>
+    </ul>
+    <p>Open the editor's export options to choose the format, size and print density.
+        Download the exported file for printing; a screenshot of the preview has fewer pixels.</p>
+</section>
+
+<section>
+    <h2>Match the image size to the print</h2>
+    <p>For a raster image, print width in inches equals pixel width divided by pixels per inch.
+        At a target of 300 pixels per inch, the app's standard Poster shape gives these dimensions:</p>
+    <div class="guide-table-wrap">
+        <table>
+            <caption>Poster-shape PNG and JPG exports at 300 pixels per inch</caption>
+            <thead><tr><th scope="col">Export size</th><th scope="col">Pixels</th><th scope="col">Print size (inches)</th></tr></thead>
+            <tbody>
+                {% set size_labels = {'low': 'Small', 'medium': 'Medium', 'high': 'Large', 'ultra': 'Ultra'} %}
+                {% for key, preset in resolution_presets.items() %}
+                <tr>
+                    <th scope="row">{{ size_labels[key] }}</th>
+                    <td>{{ preset.width }} × {{ preset.height }}</td>
+                    <td>{{ '%.1f'|format(preset.width / 300) }} × {{ '%.1f'|format(preset.height / 300) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p>Square and Phone shapes have different dimensions. Check the pixel dimensions and print-size
+        estimate in the export dialog for your selected shape.</p>
+    <p>Changing the DPI setting alone does not add pixels. A higher export size renders more pixels;
+        printing the same file larger lowers its pixel density. Ask your printer what density it recommends
+        for the size and viewing distance you want.</p>
+</section>
+
+<section>
+    <h2>Keep the album art and tracklist inside the frame</h2>
+    <ol>
+        <li>Choose the frame or paper size before finalizing the design. Compare its proportions with your export.</li>
+        <li>Check the print preview. A fill-to-page option may crop the edges; fit-to-page may leave borders.</li>
+        <li>Leave room around titles and tracks for the frame opening, mat or trimming.</li>
+        <li>View the exported file at full size and inspect small text and the cover image before ordering.</li>
+    </ol>
+    <p>For a larger print, start with the best available cover image. A larger export can sharpen rendered
+        text, but cannot turn a small cover image into a detailed photograph.</p>
+</section>
+
+<section>
+    <h2>Pick a design that suits the album</h2>
+    <p>Browse the <a href="{{ url_for('mosaic') }}">album poster layouts</a> and
+        <a href="{{ url_for('gallery') }}">community designs</a> for ideas. A short tracklist leaves more room
+        for artwork; a long album may need smaller text or fewer displayed tracks.
+        You can also <a href="{{ url_for('playlist_poster') }}">make a poster from a Spotify playlist</a>.</p>
+    <a class="guide-cta" href="{{ url_for('home') }}">Create Your Custom Album Poster</a>
+</section>
+{% endblock %}

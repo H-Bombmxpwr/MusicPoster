@@ -4,20 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Album Poster Gallery</title>
-    {% set seo_title = "Album Poster Gallery" %}
-    {% set seo_description = "A wall of album posters made with Album Poster. Find one you like and make your own from any album on Spotify." %}
+    <title>Album Poster Examples &amp; Layouts | Album Poster</title>
+    {% set seo_title = "Album Poster Examples & Layouts | Album Poster" %}
+    {% set seo_description = "Browse album poster examples in Classic, Standard, Frame, Basic and Full Cover layouts. Find a style for your Spotify album or playlist poster." %}
     {% include "partials/seo.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/mosaic.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <noscript><style>.tab-panel { display: block; } .tab-bar { display: none; }</style></noscript>
 </head>
 
 <body>
     <!-- Header -->
     <div class="mosaic-header">
-        <h1 class="mosaic-title">Community Gallery</h1>
-        <p class="mosaic-subtitle">Explore posters created in every style</p>
+        <h1 class="mosaic-title">Album Poster Examples</h1>
+        <p class="mosaic-subtitle">Compare five layouts for your album or playlist poster.</p>
     </div>
 
     <!-- Tab Navigation -->
@@ -38,22 +39,23 @@
                 data-count="{{ legacy_posters|length }}">Legacy ({{ legacy_posters|length }})</button>
     </div>
 
-    <!-- Tab Panels — images use data-src, not src, so nothing loads until activated -->
+    <!-- Real image URLs let crawlers discover examples without interacting with tabs. -->
     {% for style in styles %}
     <div class="tab-panel{% if loop.first %} active{% endif %}" id="panel-{{ style }}">
         {% if style_posters[style] %}
         <div class="mosaic-container">
             {% for poster in style_posters[style] %}
             <div class="poster">
-                <img data-src="/thumb/posters_generated/{{ style }}/{{ poster }}?w=250"
-                     alt="{{ poster }}">
+                <img src="{{ url_for('serve_thumbnail', img_path='posters_generated/' ~ style ~ '/' ~ poster, w=250) }}"
+                     alt="{{ poster.rsplit('.', 1)[0]|replace('_', ' ') }} — {{ style_labels[style] }} album poster"
+                     loading="lazy" decoding="async" width="250" height="405">
             </div>
             {% endfor %}
         </div>
         {% else %}
         <div class="empty-state">
             <p>No {{ style_labels[style] }} posters generated yet.</p>
-            <p class="empty-hint">Run <code>python generate_examples.py &lt;playlist_url&gt;</code> to generate posters.</p>
+            <p class="empty-hint"><a href="{{ url_for('home') }}">Make your own album poster</a> in this style.</p>
         </div>
         {% endif %}
     </div>
@@ -68,8 +70,9 @@
         <div class="mosaic-container">
             {% for poster in legacy_posters %}
             <div class="poster">
-                <img data-src="/thumb/posters_resized/{{ poster }}?w=250"
-                     alt="Legacy Poster">
+                <img src="{{ url_for('serve_thumbnail', img_path='posters_resized/' ~ poster, w=250) }}"
+                     alt="{{ poster.rsplit('.', 1)[0]|replace('_', ' ') }} — Classic album poster"
+                     loading="lazy" decoding="async" width="250" height="405">
             </div>
             {% endfor %}
         </div>
@@ -82,35 +85,11 @@
 
     <!-- Footer -->
     <footer class="footer">
-        <button class="back-button" onclick="window.location.href='{{ url_for('home') }}'">
-            Back to Home
-        </button>
+        <a class="back-button" href="{{ url_for('home') }}">Make an Album Poster</a>
     </footer>
 
     <script>
     (function() {
-        // IntersectionObserver: only load images when they scroll into view
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const img = entry.target;
-                    if (img.dataset.src) {
-                        img.onload = () => img.classList.add('loaded');
-                        img.src = img.dataset.src;
-                        img.removeAttribute('data-src');
-                    }
-                    observer.unobserve(img);
-                }
-            });
-        }, { rootMargin: '300px' }); // start loading 300px before visible
-
-        function activateTab(tabId) {
-            // Observe all unloaded images in this tab so they lazy-load on scroll
-            const panel = document.getElementById('panel-' + tabId);
-            if (!panel) return;
-            panel.querySelectorAll('img[data-src]').forEach(img => observer.observe(img));
-        }
-
         // Tab switching
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -119,14 +98,9 @@
                 btn.classList.add('active');
                 const tabId = btn.dataset.tab;
                 document.getElementById('panel-' + tabId).classList.add('active');
-                activateTab(tabId);
                 window.scrollTo({ top: 0 });
             });
         });
-
-        // Activate the first tab on page load
-        const firstTab = document.querySelector('.tab-btn.active');
-        if (firstTab) activateTab(firstTab.dataset.tab);
     })();
     </script>
 </body>

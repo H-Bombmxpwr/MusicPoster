@@ -4,9 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if found %}{{ album_name }} by {{ artist_name }} | {% endif %}Album Poster</title>
+    <title>{% if found %}{{ album_name }} Poster by {{ artist_name }} | {% endif %}Album Poster</title>
     {% if is_permalink and found %}
-    {% set seo_title = album_name ~ " by " ~ artist_name ~ " | Album Poster" %}
+    {% if spotify_type == 'playlist' %}
+    {% set seo_canonical_path = url_for('share_poster', item_id=album_id, type='playlist') %}
+    {% else %}
+    {% set seo_canonical_path = url_for('share_poster', item_id=album_id) %}
+    {% endif %}
+    {% set seo_title = album_name ~ " Poster by " ~ artist_name ~ " | Album Poster" %}
     {% set seo_description = "A printable poster for " ~ album_name ~ " by " ~ artist_name ~ ", with the cover art, tracklist and release date. Customize the colors and layout, then download it." %}
     {% set seo_type = "article" %}
     {% if cover_url %}{% set seo_image = cover_url %}{% endif %}
@@ -36,7 +41,7 @@
             {% if found %}
             <span class="topbar-divider"></span>
             <div class="topbar-meta">
-                <span class="topbar-album">{{ album_name }}</span>
+                <h1 class="topbar-album">{{ album_name }} Poster</h1>
                 <span class="topbar-artist">{{ artist_name }}</span>
             </div>
             {% endif %}
@@ -76,7 +81,7 @@
             {% if found %}
             <div class="stage-canvas">
                 <div class="poster-container">
-                    <img src="{{ img_data }}" id="poster-img" alt="{{ album_name }} by {{ artist_name }}" draggable="false">
+                    <img src="{{ img_data }}" id="poster-img" alt="{{ album_name }} {{ 'playlist' if spotify_type == 'playlist' else 'album' }} poster by {{ artist_name }}" draggable="false">
                     <div class="poster-loading" id="poster-loading">
                         <div class="mini-spinner"></div>
                     </div>

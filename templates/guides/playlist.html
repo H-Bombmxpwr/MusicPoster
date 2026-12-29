@@ -1,0 +1,64 @@
+{% extends "guides/base.html" %}
+{% set seo_title = "Free Spotify Playlist Poster Maker | Album Poster" %}
+{% set seo_description = "Turn a Spotify playlist into a free custom poster with its artwork and tracklist. Pick a layout, edit the colors and text, then download your design." %}
+{% set page_heading = "Spotify Playlist Poster Maker" %}
+
+{% block content %}
+<p class="lede">Put your favorite mix on the wall. Make a custom poster from a Spotify playlist,
+    with its cover image, title and songs, then personalize the layout before downloading.</p>
+
+<form class="guide-form" action="{{ url_for('choose_style') if posterfy_enabled else url_for('result') }}"
+      method="{{ 'GET' if posterfy_enabled else 'POST' }}">
+    <label for="playlist-link">Paste your Spotify playlist link</label>
+    <input id="playlist-link" name="album" type="url" required
+           placeholder="https://open.spotify.com/playlist/…" aria-describedby="playlist-hint">
+    <input type="hidden" name="spotify_type" value="playlist">
+    <button type="submit" class="guide-cta">Create a Playlist Poster</button>
+    <p id="playlist-hint">Use a playlist the app can access. No Spotify sign-in is required here.</p>
+</form>
+
+<section>
+    <h2>How to turn a playlist into a poster</h2>
+    <ol>
+        <li>Copy the playlist link from Spotify and paste it above. Use the full
+            <code>open.spotify.com/playlist/…</code> link.</li>
+        <li>Choose a layout. Compare Classic, Standard, Frame, Basic and Full Cover in the
+            <a href="{{ url_for('mosaic') }}">poster examples</a>.</li>
+        <li>Adjust the background and text colors. Edit the title, rename or hide tracks,
+            and move the text to leave room for the artwork.</li>
+        <li>Export your design as PNG, JPG or SVG. The
+            <a href="{{ url_for('poster_printing') }}">printing guide</a> explains which format and size to use.</li>
+    </ol>
+</section>
+
+<section>
+    <h2>Personalize a mix for a room, trip or gift</h2>
+    <p>A playlist poster can mark the songs from a road trip, a shared mix or a favorite listening era.
+        Keep its original title or change it in the editor, choose colors that suit your room,
+        and remove tracks you do not want on the print.</p>
+    <p>The poster uses the playlist artwork returned by Spotify. You can choose another cover image
+        in the editor. For a poster of one complete record, use the
+        <a href="{{ url_for('home') }}">album poster maker</a> instead.</p>
+</section>
+
+<section>
+    <h2>Will every song appear on the poster?</h2>
+    <p>The app currently reads up to the first 50 entries returned for a playlist. Missing or unavailable
+        entries may be skipped, and the layout can shorten long track names. Preview the tracklist before
+        downloading; hide songs or shorten names if you need more room.</p>
+</section>
+
+<section>
+    <h2>Why might a playlist not load?</h2>
+    <p>Private playlists and playlists restricted by Spotify may be unavailable to the app. Check that you
+        copied the full playlist link, then try a playlist that is publicly accessible. Even a public
+        playlist can be unavailable through Spotify's API.</p>
+</section>
+
+<section>
+    <h2>Is a playlist poster free?</h2>
+    <p>Making, editing and downloading the digital poster is free. You arrange any physical printing yourself.
+        Check the preview and export size before ordering a print.</p>
+    <a class="guide-cta" href="#playlist-link">Make Your Playlist Poster</a>
+</section>
+{% endblock %}

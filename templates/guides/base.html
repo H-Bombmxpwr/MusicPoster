@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ seo_title }}</title>
+    {% include "partials/seo.html" %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/guides.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <script type="application/ld+json">
+    {{ {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Album Poster Maker", "item": site_url ~ url_for('home')},
+            {"@type": "ListItem", "position": 2, "name": page_heading, "item": site_url ~ request.path}
+        ]
+    }|tojson }}
+    </script>
+</head>
+<body>
+    <header class="about-header">
+        <a href="{{ url_for('home') }}" class="about-brand">Album Poster</a>
+        <nav aria-label="Main navigation">
+            <a href="{{ url_for('home') }}">Make a poster</a>
+            <a href="{{ url_for('mosaic') }}">Examples</a>
+            <a href="{{ url_for('about') }}">About</a>
+        </nav>
+    </header>
+    <main class="about guide">
+        <nav class="guide-breadcrumbs" aria-label="Breadcrumb">
+            <a href="{{ url_for('home') }}">Album Poster Maker</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ page_heading }}</span>
+        </nav>
+        <h1>{{ page_heading }}</h1>
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="about-footer">
+        <a href="{{ url_for('home') }}">Album poster maker</a>
+        <a href="{{ url_for('playlist_poster') }}">Playlist posters</a>
+        <a href="{{ url_for('poster_printing') }}">Printing guide</a>
+        <a href="{{ url_for('gallery') }}">Community gallery</a>
+    </footer>
+</body>
+</html>

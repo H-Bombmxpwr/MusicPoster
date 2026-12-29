@@ -15,6 +15,7 @@ from spotipy.cache_handler import FlaskSessionCacheHandler
 import random
 import base64
 import json
+from xml.etree.ElementTree import Element, SubElement, tostring
 
 # Google changes
 from google.oauth2 import service_account
@@ -32,23 +33,32 @@ app = Flask(__name__)
 app.secret_key = os.getenv('FLASK_SECRET_KEY', 'dev-secret-key-change-in-prod')
 
 # ── SEO: absolute site URL for canonical links, Open Graph and the sitemap.
-# Set SITE_URL in production (e.g. https://example.com) so links don't depend
-# on the Host header behind a proxy.
+# Use the public origin even behind a proxy or on a hosting-provider alias.
+# SITE_URL can override it when deploying on a different domain.
 def get_site_url():
     configured = os.getenv('SITE_URL', '').strip().rstrip('/')
-    if configured:
-        return configured
-    root = request.url_root.rstrip('/')
-    host = request.host.split(':')[0]
-    # Behind a TLS-terminating proxy Flask sees http://; public URLs are https
-    if root.startswith('http://') and host not in ('localhost', '127.0.0.1') and not host.startswith('192.168.') and not host.startswith('10.'):
-        root = 'https://' + root[len('http://'):]
-    return root
+    return configured or 'https://album.hxr.life'
 
 
 @app.context_processor
 def inject_site_url():
     return {'site_url': get_site_url()}
+
+
+@app.after_request
+def set_indexing_headers(response):
+    # Also covers redirects, JSON responses and errors without an HTML head.
+    transient_endpoints = {
+        'result', 'choose_style', 'top_albums', 'spotify_login',
+        'spotify_callback', 'spotify_logout', 'surprise', 'artist_suggestions',
+        'album_suggestions', 'search_suggestions', 'link_preview',
+        'top50_status', 'top50_refresh', 'generate_style_preview',
+        'generate_album_poster', 'collage_poster', 'update_poster',
+        'update_poster_custom', 'download_poster', 'submit_poster',
+    }
+    if request.endpoint in transient_endpoints or response.status_code >= 400:
+        response.headers['X-Robots-Tag'] = 'noindex, follow'
+    return response
 
 
 # ── Feature flag: set to True to enable Posterfy-style poster variants ──
@@ -161,9 +171,15 @@ def get_spotify_oauth():
         cache_handler=FlaskSessionCacheHandler(session)
     )
 
-# Decorator for homepage
-@app.route("/")
 @app.route("/home")
+def legacy_home():
+    target = url_for('home')
+    if request.query_string:
+        target += '?' + request.query_string.decode('latin-1')
+    return redirect(target, code=301)
+
+
+@app.route("/")
 def home():
     # Gather poster paths from all directories for the side-scroll
     scroll_posters = []
@@ -603,6 +619,16 @@ def about():
     return render_template("about/about.html")
 
 
+@app.route("/spotify-playlist-poster")
+def playlist_poster():
+    return render_template("guides/playlist.html", posterfy_enabled=POSTERFY_ENABLED)
+
+
+@app.route("/album-poster-printing")
+def poster_printing():
+    return render_template("guides/printing.html", resolution_presets=RESOLUTION_PRESETS)
+
+
 @app.route("/artist-suggestions")
 def artist_suggestions():
     query = request.args.get('q', '')
@@ -661,7 +687,9 @@ def link_preview():
 @app.route("/mosaic")
 def mosaic():
     # Legacy posters
-    legacy_posters = os.listdir('static/posters_resized')
+    legacy_dir = 'static/posters_resized'
+    legacy_posters = [f for f in os.listdir(legacy_dir)
+                      if f.lower().endswith(('.png', '.jpg', '.jpeg'))] if os.path.isdir(legacy_dir) else []
     random.shuffle(legacy_posters)
 
     # Generated posters organized by style
@@ -1098,21 +1126,16 @@ def robots_txt():
     site = get_site_url()
     body = "\n".join([
         "User-agent: *",
-        "Allow: /",
-        # Transient editor/API endpoints and per-user pages
-        "Disallow: /result",
-        "Disallow: /choose-style",
-        "Disallow: /my-top-albums",
-        "Disallow: /spotify-login",
-        "Disallow: /callback",
-        "Disallow: /logout",
+        # Keep HTML pages crawlable so crawlers can read their noindex tags.
+        # These endpoints perform actions or return API data, not search pages.
         "Disallow: /update-poster",
         "Disallow: /update-poster-custom",
         "Disallow: /download-poster",
         "Disallow: /generate-",
         "Disallow: /collage-poster",
         "Disallow: /submit-poster",
-        "Disallow: /top50-",
+        "Disallow: /top50-refresh",
+        "Disallow: /top50-status",
         "Disallow: /*-suggestions",
         "Disallow: /link-preview",
         "",
@@ -1129,25 +1152,28 @@ def robots_txt():
 def sitemap_xml():
     site = get_site_url()
     pages = [
-        (url_for('home'), 'weekly', '1.0'),
-        (url_for('top50_page'), 'daily', '0.8'),
-        (url_for('mosaic'), 'weekly', '0.6'),
-        (url_for('gallery'), 'weekly', '0.5'),
-        (url_for('about'), 'monthly', '0.4'),
+        url_for('home'),
+        url_for('top50_page'),
+        url_for('mosaic'),
+        url_for('gallery'),
+        url_for('about'),
+        url_for('playlist_poster'),
+        url_for('poster_printing'),
     ]
-    entries = "".join(
-        f"<url><loc>{site}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
-        for path, freq, prio in pages)
 
-    # Today's chart wall gives crawlers real album pages to discover
+    # Only canonical album URLs, without editor options or duplicate entries.
+    # Reading the cache must never trigger poster generation for a crawler.
     manifest = top50.load_manifest() or {}
     for item in (manifest.get('items') or [])[:50]:
-        if re.match(r'^[A-Za-z0-9]+$', item.get('id', '')):
-            loc = f"{site}{url_for('share_poster', item_id=item['id'])}?style={item.get('style', 'classic')}"
-            entries += f"<url><loc>{loc.replace('&', '&amp;')}</loc><changefreq>weekly</changefreq><priority>0.3</priority></url>"
+        item_id = item.get('id')
+        if isinstance(item_id, str) and re.fullmatch(r'[A-Za-z0-9]+', item_id):
+            pages.append(url_for('share_poster', item_id=item_id))
 
-    xml = ('<?xml version="1.0" encoding="UTF-8"?>'
-           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + entries + '</urlset>')
+    root = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
+    for path in dict.fromkeys(pages):
+        entry = SubElement(root, 'url')
+        SubElement(entry, 'loc').text = site + path
+    xml = tostring(root, encoding='utf-8', xml_declaration=True)
     resp = make_response(xml)
     resp.mimetype = 'application/xml'
     resp.cache_control.max_age = 3600

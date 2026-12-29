@@ -206,12 +206,8 @@ body::before {
     aspect-ratio: 740 / 1200;
     object-fit: cover;
     display: block;
-    opacity: 0;
-    transition: opacity 0.3s ease, transform 0.6s ease;
-}
-
-.poster img.loaded {
-    opacity: 1;
+    height: auto;
+    transition: transform 0.6s ease;
 }
 
 .poster:hover img {
@@ -244,6 +240,7 @@ body::before {
     border: none;
     border-radius: 50px;
     cursor: pointer;
+    text-decoration: none;
     transition: all 0.4s ease;
     box-shadow: 0 4px 20px var(--accent-glow);
 }

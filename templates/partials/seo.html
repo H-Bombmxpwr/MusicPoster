@@ -1,12 +1,13 @@
 {#
   Shared head metadata. Set any of these before including:
     seo_title, seo_description, seo_image (absolute URL), seo_type,
-    seo_noindex (true for private/transient pages), seo_jsonld (bool, home only)
+    seo_noindex (true for private/transient pages), seo_jsonld (bool, home only),
+    seo_canonical_path (path including any identity-defining query parameters)
 #}
-{%- set _title = seo_title|default('Album Poster: make a poster from any Spotify album') -%}
-{%- set _desc = seo_description|default('Free album poster maker. Search any album or playlist on Spotify and get a printable poster with cover art, tracklist, release date and matching colors. Customize the layout, then download in high resolution.') -%}
+{%- set _title = seo_title|default('Free Album Poster Maker for Spotify Albums & Playlists') -%}
+{%- set _desc = seo_description|default('Create a free album or playlist poster from Spotify. Customize cover art, tracklists, colors and layouts, then download a high-resolution poster for printing.') -%}
 {%- set _image = seo_image|default(site_url ~ url_for('static', filename='images/og-image.jpg')) -%}
-{%- set _canonical = site_url ~ request.path -%}
+{%- set _canonical = site_url ~ seo_canonical_path|default(request.path) -%}
 <meta name="description" content="{{ _desc }}">
 {% if seo_noindex %}<meta name="robots" content="noindex, follow">
 {% else %}<meta name="robots" content="index, follow, max-image-preview:large">
@@ -31,6 +32,7 @@
 <meta name="twitter:title" content="{{ _title }}">
 <meta name="twitter:description" content="{{ _desc }}">
 <meta name="twitter:image" content="{{ _image }}">
+<meta name="twitter:image:alt" content="{{ _title }}">
 {% if seo_jsonld %}
 <script type="application/ld+json">
 {{ {
@@ -38,12 +40,14 @@
     "@graph": [
         {
             "@type": "WebSite",
+            "@id": site_url ~ "/#website",
             "name": "Album Poster",
             "url": site_url ~ "/",
             "description": _desc
         },
         {
             "@type": "WebApplication",
+            "@id": site_url ~ "/#app",
             "name": "Album Poster",
             "url": site_url ~ "/",
             "applicationCategory": "DesignApplication",

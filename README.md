@@ -67,7 +67,7 @@ Settings are read from `keys.env` locally or from environment variables in produ
 | `SPOTIPY_CLIENT_ID`, `SPOTIPY_CLIENT_SECRET` | yes | Spotify API credentials |
 | `FLASK_SECRET_KEY` | yes | Session signing |
 | `SPOTIPY_REDIRECT_URI` | | Only needed for "Sign in with Spotify" (personal top albums) |
-| `SITE_URL` | | Public base URL for canonical links, Open Graph tags and `sitemap.xml` |
+| `SITE_URL` | | Public origin for canonical links, Open Graph tags and `sitemap.xml`; defaults to `https://album.hxr.life` |
 | `GOOGLE_SERVICE_ACCOUNT_BASE64`, `DRIVE_FOLDER_ID` | | Community gallery storage |
 | `TOP50_REFRESH_KEY` | | Requires `?key=` on `/top50-refresh` |
 | `TOP50_CHART_URL` | | Overrides the chart feed (defaults to the Apple Music US Top Albums feed) |
@@ -80,6 +80,34 @@ Settings are read from `keys.env` locally or from environment variables in produ
 ### Deployment
 
 The `Procfile` runs the app with Gunicorn (`web: gunicorn app:app`) and works on Heroku-style hosts.
+
+### Search indexing
+
+- Set `SITE_URL=https://album.hxr.life` in production (or your new public origin if the domain changes).
+  Canonical URLs stay on this domain even when the app is accessed through a hosting-provider alias.
+- `/robots.txt` advertises `/sitemap.xml` and leaves public pages, CSS, JavaScript and images crawlable.
+  Editor and account pages remain crawlable so search engines can read their `noindex` instructions.
+- `/sitemap.xml` lists the seven public pages and unique album permalinks from the cached Top Albums wall.
+  It omits styling parameters, account pages and transient editor pages. `/home` permanently redirects to `/`.
+- Public pages have descriptions, canonical links and social preview metadata. The homepage includes
+  WebSite and WebApplication structured data; album and playlist permalinks retain distinct canonical URLs.
+- The homepage introduces the album poster maker. `/spotify-playlist-poster` includes a direct playlist
+  creation form and explains playlist limits. `/album-poster-printing` explains formats, actual export
+  sizes and print preparation. Both are linked from the homepage and have breadcrumb structured data.
+
+After deploying, submit `https://album.hxr.life/sitemap.xml` in the existing Google Search Console
+property under **Sitemaps**. Use **URL Inspection → Test live URL** for the homepage, `/about`,
+`/mosaic`, `/spotify-playlist-poster`, `/album-poster-printing` and a shared poster, then request indexing for the updated pages. Check the Page Indexing
+report for errors and the Performance report for searches and clicks over time. These improvements
+help discovery and understanding; they do not guarantee a particular search ranking.
+Google recommends allowing at least a few weeks to evaluate SEO changes; some can take months.
+See [Google's SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide).
+
+Run the offline SEO checks (external services are mocked):
+
+```bash
+uv run python -m unittest discover -s tests -v
+```
 
 ## Project layout
 
