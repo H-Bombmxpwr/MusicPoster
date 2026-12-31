@@ -10,11 +10,11 @@ dependencies = [
     "gunicorn>=27.0.1",
     "numpy>=2.4.6",
     "pillow>=13.0.0",
-    "python-dotenv>=1.2.4",
+    "python-dotenv>=1.2.5",
     "redis>=8.2.1",
     "requests>=2.34.2",
     "scipy>=1.11.2",
-    "spotipy>=2.25.1",
+    "spotipy>=2.26.1",
 ]
 
 # Keep transitive dependencies at the security-reviewed versions or newer.
